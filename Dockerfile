@@ -31,6 +31,8 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
     DOTNET_NOLOGO=true
 COPY --from=api-build /app/publish ./
 COPY --from=web-build /web/dist ./wwwroot
+# Bundled sample databases with their licenses (read from /app/samples; sessions go to /tmp).
+COPY samples/ ./samples/
 EXPOSE 8080
 # Non-root user shipped with the .NET images (full hardening is planned for M6).
 USER $APP_UID

@@ -1,0 +1,14 @@
+# Sample databases
+
+| Sample | Source | License | Notes |
+|---|---|---|---|
+| [northwind](northwind/README.md) | jpwhite3/northwind-SQLite3 (`create.sql`) | MIT | Built locally from the vendored script; see origin note |
+| [chinook](chinook/README.md) | lerocha/chinook-database v1.4.5 | MIT | Unmodified release asset |
+
+Every database (and the vendored Northwind script) has a `.sha256` file in `shasum -a 256` format. Verify all of them with:
+
+```bash
+dotnet run --project tools/OntologyPlayground.SampleBuilder -- verify-samples
+```
+
+CI runs this command on every build. Each sample folder also contains `sample.json`, which the API reads to list the samples.

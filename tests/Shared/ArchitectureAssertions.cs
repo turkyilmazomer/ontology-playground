@@ -9,7 +9,6 @@ namespace OntologyPlayground.Tests.Shared;
 /// </summary>
 internal static class ArchitectureAssertions
 {
-    private const string SolutionFileName = "OntologyPlayground.slnx";
     private static readonly string[] FrameworkPrefixes = ["System", "Microsoft.Win32", "netstandard", "mscorlib"];
 
     /// <summary>Referenced assembly names, excluding the .NET base class library.</summary>
@@ -35,19 +34,7 @@ internal static class ArchitectureAssertions
             .Order(StringComparer.Ordinal)];
 
     private static XDocument LoadProject(string projectRelativePath) =>
-        XDocument.Load(Path.Combine(FindRepositoryRoot(), projectRelativePath));
-
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, SolutionFileName)))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName
-            ?? throw new InvalidOperationException($"Could not locate {SolutionFileName} above {AppContext.BaseDirectory}.");
-    }
+        XDocument.Load(Path.Combine(RepositoryPaths.Root, projectRelativePath));
 
     private static bool IsSameOrChild(string name, string prefix) =>
         name.Equals(prefix, StringComparison.Ordinal) || name.StartsWith(prefix + ".", StringComparison.Ordinal);

@@ -1,0 +1,8 @@
+{
+  "id": "northwind",
+  "title": "Northwind",
+  "description": "Classic small-business trading company: customers, orders, products, suppliers, employees and shippers.",
+  "database": "db.sqlite",
+  "license": "MIT",
+  "attribution": "SQLite port by JP White (jpwhite3/northwind-SQLite3) of the Microsoft Northwind sample."
+}

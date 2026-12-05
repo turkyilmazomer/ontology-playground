@@ -5,7 +5,17 @@ export type MessageKey = keyof typeof en;
 
 const messages: Readonly<Record<MessageKey, string>> = en;
 
-/** Returns the UI text for a key. UI strings must never be hard-coded in components. */
-export function t(key: MessageKey): string {
-  return messages[key];
+/** Returns true when a string is a known message key. */
+export function isMessageKey(key: string): key is MessageKey {
+  return Object.hasOwn(messages, key);
+}
+
+/**
+ * Returns the UI text for a key, replacing `{name}` placeholders with values.
+ * UI strings must never be hard-coded in components.
+ */
+export function t(key: MessageKey, values: Readonly<Record<string, string | number>> = {}): string {
+  return messages[key].replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+    Object.hasOwn(values, name) ? String(values[name]) : placeholder,
+  );
 }

@@ -1,0 +1,47 @@
+import type { Sample } from '../api/types';
+import { t } from '../i18n';
+
+interface SamplePickerProps {
+  samples: Sample[] | null;
+  error: string | null;
+  onSelect: (sample: Sample) => void;
+}
+
+/** Cards for the bundled sample databases (Explore path). */
+export function SamplePicker({ samples, error, onSelect }: SamplePickerProps) {
+  if (error) {
+    return <p role="alert">{t('samples.error', { message: error })}</p>;
+  }
+  if (!samples) {
+    return <p className="panel__hint">{t('samples.loading')}</p>;
+  }
+
+  return (
+    <section className="sample-picker" aria-labelledby="samples-title">
+      <h2 id="samples-title" className="sample-picker__title">
+        {t('samples.title')}
+      </h2>
+      <p className="panel__hint">{t('samples.intro')}</p>
+      <ul className="sample-picker__list">
+        {samples.map((sample) => (
+          <li key={sample.id}>
+            <button
+              type="button"
+              className="sample-card"
+              onClick={() => {
+                onSelect(sample);
+              }}
+              aria-label={t('samples.open', { title: sample.title })}
+            >
+              <span className="sample-card__title">{sample.title}</span>
+              <span className="sample-card__description">{sample.description}</span>
+              <span className="sample-card__license">
+                {t('samples.license', { license: sample.license, attribution: sample.attribution })}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

@@ -10,14 +10,18 @@ export function ApiStatus() {
   useEffect(() => {
     const controller = new AbortController();
     fetch('/health', { signal: controller.signal })
-      .then((response) => setStatus(response.ok ? 'online' : 'offline'))
+      .then((response) => {
+        setStatus(response.ok ? 'online' : 'offline');
+      })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           console.warn('API health check failed', error);
           setStatus('offline');
         }
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+    };
   }, []);
 
   return (

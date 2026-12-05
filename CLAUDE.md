@@ -27,6 +27,7 @@
 - npm bağımlılıkları tam sürümle yazılır (`web/.npmrc`: `save-exact=true`) ve `package-lock.json` commit'lenir.
 - PLAN.md'de adı geçmeyen her paket için önce gerekçe yaz ve kullanıcı onayı al.
 - SonarAnalyzer.CSharp tüm projelerde etkindir. Kural seviyeleri `.editorconfig` dosyalarından yönetilir. Generated dosyalar (`obj/**`, `*.g.cs`, `*.generated.cs`, `*.designer.cs`) analiz dışıdır. Test projelerine özgü gevşetmeler yalnızca [tests/.editorconfig](tests/.editorconfig)'de durur.
+- Verify 32.0.1'e sabit (son MIT sürümü). 33+ OSMF lisanslı; yükseltme yapma. Uyumsuzluk çıkarsa dur ve sor; alternatif kendi snapshot yardımcımız.
 
 ## Komutlar
 
@@ -34,8 +35,14 @@
 dotnet build OntologyPlayground.slnx                     # uyarılar hata sayılır
 dotnet test --solution OntologyPlayground.slnx --coverlet --coverlet-output-format cobertura
 dotnet run --project src/OntologyPlayground.AppHost      # Aspire: Api + Vite dev server
-cd web && npm ci && npm run build                        # tip kontrolü + üretim build'i
+dotnet run --project tools/OntologyPlayground.SampleBuilder -- verify-samples   # örnek DB checksum'ları
+cd web && npm ci && npm run lint && npm test && npm run build
 docker compose up --build                                # http://localhost:8080
 ```
 
-Testler Microsoft.Testing.Platform ile çalışır (`global.json` → `test.runner`). Coverage için `coverlet.MTP` kullanılır.
+Testler Microsoft.Testing.Platform ile çalışır (`global.json` → `test.runner`). Coverage için `coverlet.MTP`, web'de `@vitest/coverage-v8` kullanılır.
+
+## Snapshot ve örnek veri kuralları
+
+- Verify snapshot'ları `tests/OntologyPlayground.Infrastructure.Tests/Snapshots/*.verified.*` altında commit'lenir. Yeni veya değişen snapshot'ı yalnızca `*.received.*` içeriğini inceledikten sonra, bilinçli olarak `.verified` adına taşıyarak kabul et; otomatik kabul yok.
+- Örnek veritabanları (`samples/*/db.sqlite`) ve vendored kaynaklar checksum'la sabitlidir. Değiştirmek için SampleBuilder komutunu `--update-checksum` ile çalıştır ve nedenini özet mesajında belirt. `samples/**/source/**` dosyalarına elle dokunma.

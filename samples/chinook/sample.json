@@ -1,0 +1,8 @@
+{
+  "id": "chinook",
+  "title": "Chinook",
+  "description": "Digital music store: artists, albums, tracks, playlists, customers, invoices and employees.",
+  "database": "db.sqlite",
+  "license": "MIT",
+  "attribution": "Chinook Database by Luis Rocha (lerocha/chinook-database)."
+}

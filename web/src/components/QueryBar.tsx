@@ -1,9 +1,11 @@
-import type { FormEvent } from 'react';
+import type { SyntheticEvent } from 'react';
 import { t } from '../i18n';
 
 /** Bottom bar for natural-language questions (wired up in M5). */
 export function QueryBar() {
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => event.preventDefault();
+  const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
+    event.preventDefault();
+  };
 
   return (
     <form className="query-bar" onSubmit={handleSubmit} aria-label={t('query.label')}>

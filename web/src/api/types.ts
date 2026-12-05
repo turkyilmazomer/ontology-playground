@@ -1,0 +1,126 @@
+/** DTOs returned by the API (see OntologyPlayground.Api/Contracts). */
+
+export interface Sample {
+  id: string;
+  title: string;
+  description: string;
+  license: string;
+  attribution: string;
+}
+
+export type ProvenanceKind = 'directMapping' | 'inferred' | 'llmSuggested' | 'userAccepted' | 'userEdited';
+
+export interface Evidence {
+  kind: string;
+  description: string;
+  value: number | null;
+}
+
+export interface Provenance {
+  kind: ProvenanceKind;
+  confidence: number | null;
+  evidence: Evidence[];
+  rationale: string | null;
+}
+
+export type ValuePattern = 'none' | 'email' | 'date' | 'isoCountryCode' | 'threeLetterCode' | 'numericId';
+
+export interface ColumnProfile {
+  nullRatio: number;
+  distinctCount: number;
+  min: string | null;
+  max: string | null;
+  topValues: string[];
+  pattern: ValuePattern;
+}
+
+export interface Column {
+  name: string;
+  declaredType: string;
+  nullable: boolean;
+  primaryKey: boolean;
+  unique: boolean;
+  profile: ColumnProfile | null;
+}
+
+export interface Table {
+  name: string;
+  rowCount: number;
+  columns: Column[];
+}
+
+export interface ForeignKey {
+  id: string;
+  fromTable: string;
+  fromColumns: string[];
+  toTable: string;
+  toColumns: string[];
+  provenance: Provenance;
+}
+
+export interface Schema {
+  tables: Table[];
+  foreignKeys: ForeignKey[];
+}
+
+export interface OntClass {
+  id: string;
+  label: string;
+  sourceTable: string;
+  provenance: Provenance;
+}
+
+export interface ObjectProperty {
+  id: string;
+  label: string;
+  domain: string;
+  range: string;
+  sourceForeignKeyId: string;
+  characteristics: string[];
+  provenance: Provenance;
+}
+
+export interface DataProperty {
+  id: string;
+  label: string;
+  domain: string;
+  sourceTable: string;
+  sourceColumn: string;
+  range: string;
+  provenance: Provenance;
+}
+
+export interface Ontology {
+  baseIri: string;
+  classes: OntClass[];
+  objectProperties: ObjectProperty[];
+  dataProperties: DataProperty[];
+}
+
+export const pipelineStages = [
+  'ingest',
+  'schema',
+  'profile',
+  'foreignKeyInference',
+  'directMapping',
+  'projection',
+] as const;
+
+export type PipelineStage = (typeof pipelineStages)[number];
+
+export type PipelineEventType =
+  | 'stage.started'
+  | 'stage.artifact'
+  | 'stage.completed'
+  | 'stage.failed'
+  | 'pipeline.completed';
+
+export interface PipelineEvent {
+  sequence: number;
+  type: PipelineEventType;
+  stage: PipelineStage | null;
+  timestamp: string;
+  artifact: string | null;
+  counts: Record<string, number> | null;
+  message: string | null;
+}

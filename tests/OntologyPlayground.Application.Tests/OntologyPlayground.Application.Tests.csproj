@@ -17,5 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Shared\ArchitectureAssertions.cs" Link="Shared\ArchitectureAssertions.cs" />
+    <Compile Include="..\Shared\RepositoryPaths.cs" Link="Shared\RepositoryPaths.cs" />
   </ItemGroup>
 </Project>

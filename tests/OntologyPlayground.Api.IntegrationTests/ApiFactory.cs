@@ -1,16 +1,19 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using OntologyPlayground.Tests.Shared;
 
 namespace OntologyPlayground.Api.IntegrationTests;
 
 /// <summary>
-/// Test host for the API with a temporary web root that contains a minimal SPA <c>index.html</c>.
+/// Test host for the API: a temporary web root with a minimal SPA <c>index.html</c>, the repository's samples
+/// and a temporary sessions folder.
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public const string IndexMarker = "ontology-playground-test-index";
 
     private readonly DirectoryInfo _webRoot = Directory.CreateTempSubdirectory("op-webroot-");
+    private readonly DirectoryInfo _sessions = Directory.CreateTempSubdirectory("op-api-sessions-");
 
     public ApiFactory() =>
         File.WriteAllText(
@@ -18,26 +21,33 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             $"<!DOCTYPE html><html><body>{IndexMarker}</body></html>");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.UseWebRoot(_webRoot.FullName).UseEnvironment("Testing");
+        builder
+            .UseWebRoot(_webRoot.FullName)
+            .UseEnvironment("Testing")
+            .UseSetting("Samples:Path", RepositoryPaths.Samples)
+            .UseSetting("Sessions:Root", _sessions.FullName);
 
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        DeleteWebRoot();
+        DeleteTemporaryFolders();
     }
 
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        DeleteWebRoot();
+        DeleteTemporaryFolders();
     }
 
-    private void DeleteWebRoot()
+    private void DeleteTemporaryFolders()
     {
-        _webRoot.Refresh();
-        if (_webRoot.Exists)
+        foreach (var directory in new[] { _webRoot, _sessions })
         {
-            _webRoot.Delete(recursive: true);
+            directory.Refresh();
+            if (directory.Exists)
+            {
+                directory.Delete(recursive: true);
+            }
         }
     }
 }

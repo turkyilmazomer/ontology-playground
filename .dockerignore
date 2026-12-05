@@ -12,3 +12,8 @@ web/dist/
 **/.DS_Store
 .env
 .env.*
+**/coverage/
+**/*.received.*
+# Only the built sample databases ship in the image (licenses and READMEs stay for attribution).
+samples/**/create.sql
+samples/**/create.sql.sha256

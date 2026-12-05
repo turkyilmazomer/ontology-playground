@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+# Binary sample databases: never diff or normalize.
+*.sqlite binary
+
+# Vendored upstream files are checksum-pinned byte for byte (create.sql uses CRLF): no EOL conversion.
+samples/**/source/** -text
+
+# Verify snapshots must be byte-stable across platforms.
+*.verified.* text eol=lf

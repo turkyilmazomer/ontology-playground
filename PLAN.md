@@ -208,6 +208,7 @@ Walkthrough içerikleri M2'de taslak olarak yazılır; ben (Ömer) gözden geçi
 - `ILlmClient` (`IChatClient` üstünde), sağlayıcı ayarları `appsettings` + ortam değişkeni; BYO key desteği (yalnızca istek süresince bellekte).
 - Tablo tablo, FK sırasıyla ilerleyen öneri üretimi; JSON şema ile structured output; her öneri `evidence`, `confidence`, `rationale` taşır.
 - Doğrula + onar döngüsü: öneri modele uygulanır, yapısal kontrol başarısızsa en fazla 2 tur geri gönderilir.
+- Kendine referans veren ilişkiler (ReportsTo, ParentId, ManagerId vb.) için aynı tablonun PK'sına karşı değer kapsama testiyle çıkarım kuralı.
 - Deterministik ve LLM önerilerini birleştiren `ISuggestionEngine` (çakışmada ikisini de göster).
 - "LLM'e gönderilecekler" önizlemesi + "schema-only" modu (örnek değer gönderme).
 - Auto mode: tüm önerileri kabul ederek akışı tek tıkla tamamlar.
@@ -217,7 +218,7 @@ Walkthrough içerikleri M2'de taslak olarak yazılır; ben (Ömer) gözden geçi
 ### M4 — Adım 4, mapping, reasoning ve SHACL
 - Adım 4: metrik tanımlama. Öneriler (ör. Chinook Revenue = `SUM(InvoiceLine.UnitPrice * InvoiceLine.Quantity)`) + kullanıcı onayı; metrik ifadesi SQL guard'dan geçirilerek doğrulanır.
 - `IMappingGenerator` (R2RML Turtle), `IShapeGenerator` (NOT NULL, UNIQUE, FK, profil aralıklarından SHACL).
-- `IMaterializer`: limit 200.000 üçlü (aşılırsa kullanıcıya bildir).
+- `IMaterializer`: limit 200.000 üçlü (aşılırsa kullanıcıya bildir). 200.000 üçlü limiti reasoning ile çıkarılan üçlüler dahil kontrol edilir.
 - `IReasoner`: kurallar `rdfs:subClassOf`, `rdfs:domain`, `rdfs:range`, `owl:inverseOf`, `owl:TransitiveProperty`, `owl:SymmetricProperty`, `owl:hasValue` ile tanımlı sınıflar. Sabit noktaya kadar çalışır; çıkarımlar ayrı named graph'ta, kural + öncüllerle.
 - `IShaclValidator` → kalite paneli (ihlal + ilgili satırlar).
 - UI: çıkarılan kenarlar kesik çizgi; tıklayınca "Why?" paneli; pipeline zaman çizelgesinde aşama artefaktları (Turtle, R2RML, SHACL raporu) görüntülenebilir.
@@ -226,6 +227,7 @@ Walkthrough içerikleri M2'de taslak olarak yazılır; ben (Ömer) gözden geçi
 ### M5 — Adım 5–6: sorgulama, ablation, Break it
 - Kavram bağlama (LLM + etiket/eşanlamlı listesi), yol planlama (ontoloji grafiğinde en kısa yollar, deterministik), NL→SQL (promptta yalnızca ilgili kavramlar, mapping'ler, metrikler ve yollar).
 - `ISqlGuardedExecutor`: ayrı read-only bağlantı, authorizer, 2 sn zaman aşımı, 500 satır, en fazla 2 onarım turu.
+- SQL guard: tek komutta birden fazla ifade asla kabul edilmez; bunu doğrulayan test zorunlu.
 - Kapsam kontrolü: ontoloji soruyu kapsamıyorsa SQL üretme, eksik kavramı söyle.
 - Ablation: aynı soru yalnızca DDL ile; iki SQL diff + iki sonuç; `questions.json`'daki altın SQL ile doğruluk işareti.
 - Break it: kullanıcı bir metriği/ilişkiyi bilerek değiştirir, aynı soru yeniden çalışır, fark vurgulanır.
