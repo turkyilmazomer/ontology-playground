@@ -16,7 +16,8 @@ web/dist/
 .vite/
 
 # Runtime data
-sessions/
+# Runtime session data (only if a sessions folder is created at the repo root; source folders named Sessions must stay tracked)
+/sessions/
 *.sqlite-journal
 
 # OS / editors
