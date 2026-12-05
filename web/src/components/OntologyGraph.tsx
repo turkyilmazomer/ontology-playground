@@ -9,6 +9,7 @@ cytoscape.use(elk);
 interface OntologyGraphProps {
   ontology: Ontology;
   selectedClassId: string | null;
+  highlightedEdgeIds: string[];
   onSelectClass: (classId: string | null) => void;
   label: string;
 }
@@ -42,6 +43,7 @@ function createStyle(): StylesheetJson {
         padding: '10px',
       },
     },
+    { selector: 'node.enumeration', style: { shape: 'round-tag', 'border-style': 'dashed' } },
     { selector: 'node:selected', style: { 'border-width': 3, 'background-color': accent, color: surface } },
     {
       selector: 'edge',
@@ -63,6 +65,8 @@ function createStyle(): StylesheetJson {
       selector: 'edge.inferred',
       style: { 'line-style': 'dotted', 'line-color': inferred, 'target-arrow-color': inferred, color: inferred },
     },
+    { selector: 'edge.chain', style: { opacity: 0.55, 'target-arrow-shape': 'triangle-backcurve' } },
+    { selector: 'edge.highlighted', style: { width: 3.5, 'line-color': accent, 'target-arrow-color': accent, color: accent, opacity: 1 } },
   ];
 }
 
@@ -74,7 +78,7 @@ const layout = {
 };
 
 /** Interactive ontology graph (Cytoscape + ELK layered layout). */
-export function OntologyGraph({ ontology, selectedClassId, onSelectClass, label }: OntologyGraphProps) {
+export function OntologyGraph({ ontology, selectedClassId, highlightedEdgeIds, onSelectClass, label }: OntologyGraphProps) {
   const container = useRef<HTMLDivElement>(null);
   const graph = useRef<Core | null>(null);
   const onSelect = useRef(onSelectClass);
@@ -112,6 +116,14 @@ export function OntologyGraph({ ontology, selectedClassId, onSelectClass, label 
     cy.nodes().unselect();
     if (selectedClassId) cy.getElementById(selectedClassId).select();
   }, [selectedClassId, ontology]);
+
+  const highlightKey = highlightedEdgeIds.join('|');
+  useEffect(() => {
+    const cy = graph.current;
+    if (!cy) return;
+    cy.edges().removeClass('highlighted');
+    for (const id of highlightKey === '' ? [] : highlightKey.split('|')) cy.getElementById(id).addClass('highlighted');
+  }, [highlightKey, ontology]);
 
   return <div ref={container} className="ontology-graph" role="img" aria-label={label} />;
 }

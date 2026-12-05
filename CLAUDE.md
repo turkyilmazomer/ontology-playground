@@ -20,6 +20,7 @@
 - Her milestone sonunda, kullanıcı milestone'u **onayladıktan sonra** tek bir commit at. Bunun dışında commit yapma.
 - Commit mesajı İngilizce.
 - Kullanıcı açıkça söylemeden **push yapma**. Remote'u kullanıcı yönetir.
+- Her milestone raporundan önce temiz bir clone'da build ve testleri çalıştır.
 
 ### Paket ve sürüm politikası
 - Tüm NuGet paket sürümleri [Directory.Packages.props](Directory.Packages.props)'ta sabitlenir (central package management, transitive pinning açık). `.csproj` içinde sürüm yazılmaz.
@@ -36,6 +37,7 @@ dotnet build OntologyPlayground.slnx                     # uyarılar hata sayıl
 dotnet test --solution OntologyPlayground.slnx --coverlet --coverlet-output-format cobertura
 dotnet run --project src/OntologyPlayground.AppHost      # Aspire: Api + Vite dev server
 dotnet run --project tools/OntologyPlayground.SampleBuilder -- verify-samples   # örnek DB checksum'ları
+python3 tools/ci/coverage-gate.py --min 92.8 TestResults/coverage.cobertura*.xml # .NET coverage alt sınırı (CI ile aynı)
 cd web && npm ci && npm run lint && npm test && npm run build
 docker compose up --build                                # http://localhost:8080
 ```

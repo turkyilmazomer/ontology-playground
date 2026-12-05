@@ -6,6 +6,9 @@ import { ClassDetails } from './ClassDetails';
 const ontClass: OntClass = {
   id: 'orders', label: 'orders', sourceTable: 'orders',
   provenance: { kind: 'directMapping', confidence: null, evidence: [], rationale: null },
+  role: 'concept',
+  description: null,
+  synonyms: [],
 };
 const table: Table = { name: 'orders', rowCount: 1830, columns: [] };
 const foreignKeys: ForeignKey[] = [

@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddSingleton<IForeignKeyInferrer, NameAndCoverageForeignKeyInferrer>();
 
         services.AddSingleton<ISampleCatalog, FileSampleCatalog>();
+        services.AddSingleton<IWalkthroughRepository, FileWalkthroughRepository>();
         services.AddSingleton<ISessionStore, FileSessionStore>();
         services.AddSingleton<ISessionEventFeed, InMemorySessionEventFeed>();
         services.AddSingleton<PipelineQueue>();

@@ -23,6 +23,15 @@ export function initialPipelineState(): PipelineState {
   return { status: 'running', lastSequence: 0, stages, error: null };
 }
 
+/** State for a run that finished before this page loaded (resumed session); counts are not replayed. */
+export function completedPipelineState(): PipelineState {
+  const state = initialPipelineState();
+  const stages = Object.fromEntries(
+    pipelineStages.map((stage) => [stage, { status: 'completed', counts: {} } satisfies StageState]),
+  ) as Record<PipelineStage, StageState>;
+  return { ...state, status: 'completed', stages };
+}
+
 function updateStage(state: PipelineState, stage: PipelineStage, update: Partial<StageState>): PipelineState {
   return { ...state, stages: { ...state.stages, [stage]: { ...state.stages[stage], ...update } } };
 }

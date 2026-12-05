@@ -42,6 +42,7 @@ app.UseStaticFiles();
 app.MapDefaultEndpoints();
 app.MapSampleEndpoints();
 app.MapSessionEndpoints();
+app.MapGuidedEndpoints();
 app.MapApiFallback();
 app.MapFallbackToFile("index.html");
 

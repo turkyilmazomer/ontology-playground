@@ -1,0 +1,425 @@
+{
+  "database": "northwind",
+  "steps": [
+    {
+      "step": "ClassifyTables",
+      "intro": "Not every table is a business concept. Some only connect two other tables, and some are short lists of allowed values. Decide what each table is before you decide what to call it.",
+      "items": [
+        {
+          "target": "Categories",
+          "expected": "Concept",
+          "explanation": "Only 8 rows, which looks like a value list, but each category has a description and a picture. Either choice is defensible; we keep it a concept because it carries more than a label."
+        },
+        {
+          "target": "CustomerCustomerDemo",
+          "expected": "LinkTable",
+          "explanation": "Two foreign keys and nothing else: it links customers to customer types. The table is empty here, but its structure still tells us what it is."
+        },
+        {
+          "target": "CustomerDemographics",
+          "expected": "Enumeration",
+          "explanation": "The table is empty, so the data cannot help. Its design says it is a list of customer types (a key and a description) that customers are tagged with. Our rule says Concept because nothing but a link table points to it and it has no rows: a case where reading the design beats the heuristic."
+        },
+        {
+          "target": "Customers",
+          "expected": "Concept",
+          "explanation": "Companies that place orders, with contacts and addresses. A clear concept."
+        },
+        {
+          "target": "EmployeeTerritories",
+          "expected": "LinkTable",
+          "explanation": "Only two foreign keys: which employee covers which territory. A many-to-many relationship, not a concept."
+        },
+        {
+          "target": "Employees",
+          "expected": "Concept",
+          "explanation": "Staff with many attributes; orders and territories point to them, and they report to each other."
+        },
+        {
+          "target": "Order Details",
+          "expected": "Concept",
+          "explanation": "Its key is two foreign keys, which looks like a link table, but it also has quantity, unit price and discount: facts about one product on one order. Model it as a concept (an order line); otherwise those facts have nowhere to live."
+        },
+        {
+          "target": "Orders",
+          "expected": "Concept",
+          "explanation": "A business event with dates, freight and a shipping address."
+        },
+        {
+          "target": "Products",
+          "expected": "Concept",
+          "explanation": "What the company sells: name, price, stock levels."
+        },
+        {
+          "target": "Regions",
+          "expected": "Enumeration",
+          "explanation": "Four rows with a single description, used to group territories. A small, stable value list."
+        },
+        {
+          "target": "Shippers",
+          "expected": "Concept",
+          "explanation": "Only 3 rows, but each shipper is a company with a phone number, and orders are shipped via them. Few rows alone do not make an enumeration."
+        },
+        {
+          "target": "Suppliers",
+          "expected": "Concept",
+          "explanation": "Companies that supply products, with full contact details."
+        },
+        {
+          "target": "Territories",
+          "expected": "Concept",
+          "explanation": "53 sales territories, each in a region and assigned to employees. It has its own relationships, so it is more than a value."
+        }
+      ]
+    },
+    {
+      "step": "NameConcepts",
+      "intro": "Table names are written for databases, not for people. Give each concept the name your business uses, a one-sentence description, and the other words people use for it. An AI agent can only match a question to a concept if the words line up.",
+      "items": [
+        {
+          "target": "Categories",
+          "expected": {
+            "label": "Product Category",
+            "description": "A group of related products, such as Beverages or Seafood.",
+            "synonyms": [
+              "Category"
+            ]
+          },
+          "explanation": "\"Category\" alone is ambiguous once a model grows (customer category? expense category?). Qualifying it now avoids confusion later."
+        },
+        {
+          "target": "CustomerDemographics",
+          "expected": {
+            "label": "Customer Type",
+            "description": "A segment that customers can be assigned to.",
+            "synonyms": [
+              "Customer segment",
+              "Demographic"
+            ]
+          },
+          "explanation": "Singularizing the table name gives \"Customer Demographic\", which nobody says. Business users talk about customer types or segments.",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "CustomerDemographics",
+              "role": "Enumeration"
+            }
+          ]
+        },
+        {
+          "target": "Customers",
+          "expected": {
+            "label": "Customer",
+            "description": "A company that buys products from Northwind.",
+            "synonyms": [
+              "Client",
+              "Account"
+            ]
+          },
+          "explanation": "Unlike Chinook, Northwind's customers are companies; the description makes that explicit."
+        },
+        {
+          "target": "Employees",
+          "expected": {
+            "label": "Employee",
+            "description": "A Northwind staff member who handles orders and covers sales territories.",
+            "synonyms": [
+              "Sales rep",
+              "Staff member"
+            ]
+          },
+          "explanation": "\"Sales rep\" matters: questions like \"Which sales rep sold the most?\" must reach Employee through Orders."
+        },
+        {
+          "target": "Order Details",
+          "expected": {
+            "label": "Order Line",
+            "description": "One product on an order, with its quantity, unit price and discount.",
+            "synonyms": [
+              "Line item",
+              "Order detail"
+            ]
+          },
+          "explanation": "The rule singularizes the table name, but \"order detail\" is a database word. \"Order line\" or \"line item\" is how people speak, and it is what revenue questions will use.",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "Order Details",
+              "role": "Concept"
+            }
+          ]
+        },
+        {
+          "target": "Orders",
+          "expected": {
+            "label": "Order",
+            "description": "A customer's purchase, with order, required and shipped dates.",
+            "synonyms": [
+              "Purchase",
+              "Sale"
+            ]
+          },
+          "explanation": "Clear as is."
+        },
+        {
+          "target": "Products",
+          "expected": {
+            "label": "Product",
+            "description": "An item Northwind sells.",
+            "synonyms": [
+              "Item"
+            ]
+          },
+          "explanation": "Clear as is."
+        },
+        {
+          "target": "Regions",
+          "expected": {
+            "label": "Region",
+            "description": "A sales region that groups territories.",
+            "synonyms": [
+              "Sales region"
+            ]
+          },
+          "explanation": "Short and clear; the description says what kind of region."
+        },
+        {
+          "target": "Shippers",
+          "expected": {
+            "label": "Shipper",
+            "description": "A delivery company that ships orders.",
+            "synonyms": [
+              "Carrier",
+              "Shipping company"
+            ]
+          },
+          "explanation": "\"Carrier\" is common in logistics questions."
+        },
+        {
+          "target": "Suppliers",
+          "expected": {
+            "label": "Supplier",
+            "description": "A company that supplies products to Northwind.",
+            "synonyms": [
+              "Vendor"
+            ]
+          },
+          "explanation": "\"Vendor\" is the other common word."
+        },
+        {
+          "target": "Territories",
+          "expected": {
+            "label": "Sales Territory",
+            "description": "A geographic area assigned to sales employees.",
+            "synonyms": [
+              "Territory"
+            ]
+          },
+          "explanation": "Adding \"Sales\" says why territories exist in this model."
+        }
+      ]
+    },
+    {
+      "step": "DefineRelationships",
+      "intro": "A foreign key says that two tables are connected, not how. Name each relationship so it reads as a sentence, check its direction, and decide its characteristics: a functional relationship has at most one target; a transitive one lets a reasoner follow chains.",
+      "items": [
+        {
+          "target": "Employees.ReportsTo",
+          "expected": {
+            "name": "reportsTo",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": true,
+            "inverse": null
+          },
+          "explanation": "Same pattern as Chinook. The column holds the direct manager, so reportsTo stays functional. Making it transitive would blur \"direct manager\" into \"anyone above me\". The chain goes into reportsToChain, which is transitive; as reportsTo is its sub-property, the reasoner builds the full management chain from the direct links."
+        },
+        {
+          "target": "Order Details.OrderID",
+          "expected": {
+            "name": "partOfOrder",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "Each line belongs to exactly one order. \"Part of\" makes the whole–part structure explicit.",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "Order Details",
+              "role": "Concept"
+            },
+            {
+              "step": "NameConcepts",
+              "target": "Order Details",
+              "label": "Order Line"
+            }
+          ]
+        },
+        {
+          "target": "Order Details.ProductID",
+          "expected": {
+            "name": "forProduct",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "Each line is for one product: \"a line for product X\".",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "Order Details",
+              "role": "Concept"
+            },
+            {
+              "step": "NameConcepts",
+              "target": "Order Details",
+              "label": "Order Line"
+            }
+          ]
+        },
+        {
+          "target": "Orders.CustomerID",
+          "expected": {
+            "name": "placedBy",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "\"Order placed by Customer\" says who initiated it."
+        },
+        {
+          "target": "Orders.EmployeeID",
+          "expected": {
+            "name": "takenBy",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "The employee on an order is the sales rep who took it. \"Has employee\" hides that role, and the role is exactly what sales questions need."
+        },
+        {
+          "target": "Orders.ShipVia",
+          "expected": {
+            "name": "shippedVia",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "The column name has no \"Id\", so the rule keeps it as is; the past tense reads slightly better. Note the column points to Shippers even though its name does not say so."
+        },
+        {
+          "target": "Products.CategoryID",
+          "expected": {
+            "name": "inCategory",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "Each product is in one category.",
+          "dependsOn": [
+            {
+              "step": "NameConcepts",
+              "target": "Categories",
+              "label": "Product Category"
+            }
+          ]
+        },
+        {
+          "target": "Products.SupplierID",
+          "expected": {
+            "name": "suppliedBy",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "\"Product supplied by Supplier\" reads as a sentence."
+        },
+        {
+          "target": "Territories.RegionID",
+          "expected": {
+            "name": "inRegion",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "Region is an enumeration, so the target is a concept from the Region scheme.",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "Regions",
+              "role": "Enumeration"
+            }
+          ]
+        },
+        {
+          "target": "EmployeeTerritories",
+          "expected": {
+            "name": "covers",
+            "direction": "Forward",
+            "characteristics": [],
+            "inferChain": false,
+            "inverse": "coveredBy"
+          },
+          "explanation": "The link table becomes a many-to-many relationship: an employee covers several territories and a territory can be covered by several employees.",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "EmployeeTerritories",
+              "role": "LinkTable"
+            }
+          ]
+        },
+        {
+          "target": "CustomerCustomerDemo",
+          "expected": {
+            "name": "hasCustomerType",
+            "direction": "Forward",
+            "characteristics": [],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "A customer can belong to several segments, so the relationship is not functional. Use the concept name chosen in step 2.",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "CustomerCustomerDemo",
+              "role": "LinkTable"
+            },
+            {
+              "step": "NameConcepts",
+              "target": "CustomerDemographics",
+              "label": "Customer Type"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

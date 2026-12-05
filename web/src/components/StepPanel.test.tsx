@@ -1,0 +1,72 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import type { SessionOverview, StepItem, StepView } from '../api/guided';
+import { StepBar } from './StepBar';
+import { StepPanel } from './StepPanel';
+
+function item(targetId: string, partial: Partial<StepItem>): StepItem {
+  return { targetId, kind: 'table', status: 'pending', table: null, relationship: null, answer: null, firstAnswerMatched: null, reveal: null, ...partial };
+}
+
+const view: StepView = {
+  step: 'classifyTables',
+  status: 'current',
+  intro: 'Decide what each table is.',
+  counter: { basis: 'walkthrough', matched: 1, compared: 2, skipped: 1, answered: 3, total: 4 },
+  items: [
+    item('Album', { status: 'decided', firstAnswerMatched: true }),
+    item('Genre', { status: 'decided', firstAnswerMatched: false }),
+    item('MediaType', { status: 'skipped' }),
+    item('Track', {}),
+  ],
+};
+
+describe('StepPanel', () => {
+  it('shows the intro, the walkthrough score and item states', async () => {
+    const onSelect = vi.fn();
+    render(<StepPanel step={view} selectedTarget={null} busy={false} onSelect={onSelect} onComplete={vi.fn()} />);
+
+    expect(screen.getByText('Decide what each table is.')).toBeInTheDocument();
+    expect(screen.getByText(/1\/2 matched the walkthrough/)).toHaveTextContent('1 skipped');
+    expect(screen.getByText('(matched)', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('(differs)', { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Complete step' })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('button', { name: /Track/ }));
+    expect(onSelect).toHaveBeenCalledWith('Track');
+  });
+
+  it('enables completion when every item is answered and counts against our suggestion without a walkthrough', async () => {
+    const onComplete = vi.fn();
+    const done: StepView = { ...view, counter: { basis: 'suggestion', matched: 3, compared: 3, skipped: 1, answered: 4, total: 4 } };
+    render(<StepPanel step={done} selectedTarget={null} busy={false} onSelect={vi.fn()} onComplete={onComplete} />);
+
+    expect(screen.getByText(/3\/3 matched our suggestion/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Complete step' }));
+    expect(onComplete).toHaveBeenCalledOnce();
+  });
+});
+
+describe('StepBar', () => {
+  it('lets users open completed and current steps only', async () => {
+    const onSelect = vi.fn();
+    const overview: SessionOverview = {
+      sessionId: 's', sampleId: 'chinook', pipelineStatus: 'completed', hasWalkthrough: true, currentStep: 'nameConcepts',
+      steps: [
+        { step: 'classifyTables', status: 'completed' },
+        { step: 'nameConcepts', status: 'current' },
+        { step: 'defineRelationships', status: 'locked' },
+        { step: 'defineMetrics', status: 'unavailable' },
+        { step: 'askQuestions', status: 'unavailable' },
+        { step: 'breakIt', status: 'unavailable' },
+      ],
+    };
+    render(<StepBar overview={overview} viewedStep="nameConcepts" onSelect={onSelect} />);
+
+    expect(screen.getByRole('button', { name: /Define relationships/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Name concepts/ })).toHaveAttribute('aria-current', 'step');
+    await userEvent.click(screen.getByRole('button', { name: /Classify tables/ }));
+    expect(onSelect).toHaveBeenCalledWith('classifyTables');
+  });
+});

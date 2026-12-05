@@ -18,7 +18,14 @@ public sealed record OntologyDto(
     /// <returns>The DTO.</returns>
     public static OntologyDto From(OntologyModel ontology) => new(
         ontology.BaseIri,
-        [.. ontology.Classes.Select(item => new ClassDto(item.Id, item.Label, item.SourceTable, ProvenanceDto.From(item.Provenance)))],
+        [.. ontology.Classes.Select(item => new ClassDto(
+            item.Id,
+            item.Label,
+            item.SourceTable,
+            ProvenanceDto.From(item.Provenance),
+            item.Role,
+            item.Description,
+            item.Synonyms ?? []))],
         [.. ontology.ObjectProperties.Select(item => new ObjectPropertyDto(
             item.Id,
             item.Label,
@@ -26,7 +33,10 @@ public sealed record OntologyDto(
             item.RangeClassId,
             item.SourceForeignKeyId,
             item.Characteristics,
-            ProvenanceDto.From(item.Provenance)))],
+            ProvenanceDto.From(item.Provenance),
+            item.Source,
+            item.InverseName,
+            item.SuperPropertyIds ?? []))],
         [.. ontology.DataProperties.Select(item => new DataPropertyDto(
             item.Id,
             item.Label,
@@ -42,7 +52,17 @@ public sealed record OntologyDto(
 /// <param name="Label">Label.</param>
 /// <param name="SourceTable">Source table.</param>
 /// <param name="Provenance">Provenance.</param>
-public sealed record ClassDto(string Id, string Label, string SourceTable, ProvenanceDto Provenance);
+/// <param name="Role">Concept or enumeration.</param>
+/// <param name="Description">Description, if named in step 2.</param>
+/// <param name="Synonyms">Synonyms.</param>
+public sealed record ClassDto(
+    string Id,
+    string Label,
+    string SourceTable,
+    ProvenanceDto Provenance,
+    TableRole Role,
+    string? Description,
+    IReadOnlyList<string> Synonyms);
 
 /// <summary>An object property.</summary>
 /// <param name="Id">Local name.</param>
@@ -52,6 +72,9 @@ public sealed record ClassDto(string Id, string Label, string SourceTable, Prove
 /// <param name="SourceForeignKeyId">Source foreign key.</param>
 /// <param name="Characteristics">OWL characteristics.</param>
 /// <param name="Provenance">Provenance.</param>
+/// <param name="Source">Foreign key, link table or chain.</param>
+/// <param name="InverseName">Inverse relationship name, if any.</param>
+/// <param name="SuperProperties">Properties this one is a sub-property of.</param>
 public sealed record ObjectPropertyDto(
     string Id,
     string Label,
@@ -59,7 +82,10 @@ public sealed record ObjectPropertyDto(
     string Range,
     string SourceForeignKeyId,
     IReadOnlyList<PropertyCharacteristic> Characteristics,
-    ProvenanceDto Provenance);
+    ProvenanceDto Provenance,
+    ObjectPropertySource Source,
+    string? InverseName,
+    IReadOnlyList<string> SuperProperties);
 
 /// <summary>A data property.</summary>
 /// <param name="Id">Local name.</param>

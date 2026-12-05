@@ -16,6 +16,9 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   CONFIGURATION: Release
+  # Minimum merged .NET line coverage: 2 points below the value measured at M2 (94.80%).
+  # Web minimums (60% lines and statements) live in web/vite.config.ts.
+  DOTNET_COVERAGE_MIN: "92.8"
 
 jobs:
   build-test:
@@ -40,7 +43,7 @@ jobs:
         working-directory: web
         run: npm run lint
 
-      - name: Web — unit tests with coverage
+      - name: Web — unit tests with coverage (fails below the minimum)
         working-directory: web
         run: npm run test:coverage
 
@@ -67,6 +70,9 @@ jobs:
           dotnet test --solution OntologyPlayground.slnx --no-build --configuration "$CONFIGURATION"
           --results-directory TestResults
           --coverlet --coverlet-output-format cobertura
+
+      - name: Enforce .NET coverage minimum
+        run: python3 tools/ci/coverage-gate.py --min "$DOTNET_COVERAGE_MIN" TestResults/coverage.cobertura*.xml
 
       - name: Coverage report
         if: always()

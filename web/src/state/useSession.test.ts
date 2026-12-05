@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Sample } from '../api/types';
-import { sessionReducer, type SessionState } from './useSession';
+import { sessionIdFromHash, sessionReducer, type SessionState } from './useSession';
 
 const sample: Sample = { id: 'chinook', title: 'Chinook', description: '', license: 'MIT', attribution: '' };
-const empty: SessionState = { sample: null, sessionId: null, pipeline: null, schema: null, ontology: null, error: null, connectionLost: false };
+const empty: SessionState = { sample: null, sessionId: null, pipeline: null, schema: null, ontology: null, error: null, connectionLost: false, expired: false };
 
 describe('sessionReducer', () => {
   it('starts a fresh session for a sample', () => {
@@ -27,5 +27,14 @@ describe('sessionReducer', () => {
 
   it('resets to the empty state', () => {
     expect(sessionReducer(sessionReducer(empty, { type: 'start', sample }), { type: 'reset' })).toEqual(empty);
+  });
+});
+
+describe('sessionIdFromHash', () => {
+  it('reads the session id from the URL fragment', () => {
+    expect(sessionIdFromHash('#s=abc_-DEF')).toBe('abc_-DEF');
+    expect(sessionIdFromHash('#s=')).toBeNull();
+    expect(sessionIdFromHash('#other')).toBeNull();
+    expect(sessionIdFromHash('')).toBeNull();
   });
 });

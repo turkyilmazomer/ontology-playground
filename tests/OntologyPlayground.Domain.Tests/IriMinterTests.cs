@@ -35,4 +35,14 @@ public sealed class IriMinterTests
         minter.ForClass("OrderDetails").ShouldBe("OrderDetails_2");
         minter.ForClass("orderdetails").ShouldBe("orderdetails_3");
     }
+
+    [Fact]
+    public void Named_relationships_only_avoid_exact_collisions()
+    {
+        var minter = new IriMinter();
+        minter.ForDataProperty("Employee", "ReportsTo").ShouldBe("Employee.ReportsTo");
+
+        minter.ForNamedProperty("Employee", "reportsTo").ShouldBe("Employee.reportsTo");
+        minter.ForNamedProperty("Employee", "ReportsTo").ShouldBe("Employee.ReportsTo_2");
+    }
 }

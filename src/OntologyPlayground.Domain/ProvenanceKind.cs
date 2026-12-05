@@ -17,4 +17,7 @@ public enum ProvenanceKind
 
     /// <summary>Edited by the user.</summary>
     UserEdited,
+
+    /// <summary>Proposed by a deterministic rule and applied without user review (the user skipped the item).</summary>
+    Suggested,
 }

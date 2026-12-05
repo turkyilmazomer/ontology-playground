@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using OntologyPlayground.Application.Guided;
 using OntologyPlayground.Application.Pipeline;
+using OntologyPlayground.Application.Ports;
 using OntologyPlayground.Application.UseCases;
 
 namespace OntologyPlayground.Application;
@@ -22,6 +24,15 @@ public static class DependencyInjection
         services.AddScoped<GetSessionSchema>();
         services.AddScoped<GetSessionOntology>();
         services.AddScoped<StreamSessionEvents>();
+
+        services.AddSingleton<ISuggestionEngine, DeterministicSuggestionEngine>();
+        services.AddSingleton<SessionLocks>();
+        services.AddScoped<GuidedSessionService>();
+        services.AddScoped<GetSessionOverview>();
+        services.AddScoped<GetStepItems>();
+        services.AddScoped<SubmitDecision>();
+        services.AddScoped<RevealSuggestion>();
+        services.AddScoped<CompleteStep>();
         return services;
     }
 }

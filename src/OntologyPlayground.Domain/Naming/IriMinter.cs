@@ -10,6 +10,7 @@ public sealed class IriMinter
 {
     private const char Separator = '.';
     private readonly HashSet<string> _used = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _usedExact = new(StringComparer.Ordinal);
 
     /// <summary>Mints a class local name from a table name, for example <c>Order Details</c> → <c>OrderDetails</c>.</summary>
     /// <param name="table">The table name.</param>
@@ -30,6 +31,16 @@ public sealed class IriMinter
     public string ForObjectProperty(string classLocalName, IEnumerable<string> columns) =>
         Reserve(classLocalName + Separator + "ref-" + string.Join('-', columns.Select(Sanitize)));
 
+    /// <summary>
+    /// Mints a local name for a user-named relationship, for example <c>Track.appearsOn</c>. Uniqueness is case-sensitive
+    /// (IRIs are), so <c>Employee.reportsTo</c> can sit next to the column-derived <c>Employee.ReportsTo</c>.
+    /// </summary>
+    /// <param name="classLocalName">The domain class local name.</param>
+    /// <param name="name">The relationship name.</param>
+    /// <returns>A unique local name.</returns>
+    public string ForNamedProperty(string classLocalName, string name) =>
+        Reserve(classLocalName + Separator + Sanitize(name), caseSensitive: true);
+
     /// <summary>Removes characters that are not allowed in a local name and guarantees a letter or underscore first.</summary>
     /// <param name="identifier">The raw identifier.</param>
     /// <returns>The sanitized identifier.</returns>
@@ -49,16 +60,18 @@ public sealed class IriMinter
         return builder.ToString();
     }
 
-    private string Reserve(string candidate)
+    private string Reserve(string candidate, bool caseSensitive = false)
     {
         var name = candidate;
         var suffix = 1;
-        while (!_used.Add(name))
+        while (caseSensitive ? _usedExact.Contains(name) : !_used.Add(name))
         {
             suffix++;
             name = candidate + "_" + suffix.ToString(CultureInfo.InvariantCulture);
         }
 
+        _used.Add(name);
+        _usedExact.Add(name);
         return name;
     }
 }

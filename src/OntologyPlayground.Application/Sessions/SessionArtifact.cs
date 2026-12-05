@@ -14,4 +14,7 @@ public enum SessionArtifact
 
     /// <summary>The ontology serialized as Turtle.</summary>
     OntologyTurtle,
+
+    /// <summary>Guided flow state (current step, decisions).</summary>
+    Guided,
 }

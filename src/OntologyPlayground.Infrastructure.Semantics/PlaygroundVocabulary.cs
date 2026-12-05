@@ -11,6 +11,11 @@ internal static class PlaygroundVocabulary
     public const string SourceForeignKey = Namespace + "sourceForeignKey";
     public const string Provenance = Namespace + "provenance";
     public const string Confidence = Namespace + "confidence";
+    public const string DomainScheme = Namespace + "domainScheme";
+    public const string RangeScheme = Namespace + "rangeScheme";
 
     public static readonly string[] AnnotationProperties = [SourceTable, SourceColumn, SourceForeignKey, Provenance, Confidence];
+
+    /// <summary>Declared only when the ontology contains enumerations (keeps direct-mapping output unchanged).</summary>
+    public static readonly string[] SchemeAnnotationProperties = [DomainScheme, RangeScheme];
 }

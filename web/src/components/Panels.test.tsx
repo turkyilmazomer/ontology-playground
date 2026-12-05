@@ -23,7 +23,7 @@ vi.mock('./OntologyGraph', () => ({
 const provenance = { kind: 'directMapping' as const, confidence: null, evidence: [], rationale: null };
 const ontology: Ontology = {
   baseIri: 'https://example.org/test/',
-  classes: [{ id: 'Artist', label: 'Artist', sourceTable: 'Artist', provenance }],
+  classes: [{ id: 'Artist', label: 'Artist', sourceTable: 'Artist', provenance, role: 'concept', description: null, synonyms: [] }],
   objectProperties: [],
   dataProperties: [],
 };
@@ -35,7 +35,9 @@ const graphProps = {
   samples: [],
   samplesError: null,
   error: null,
+  expired: false,
   selectedClassId: null,
+  highlightedEdgeIds: [],
   onSelectSample: vi.fn(),
   onSelectClass: vi.fn(),
 };
@@ -58,6 +60,12 @@ describe('GraphPanel', () => {
     expect(onSelectClass).toHaveBeenCalledWith('Artist');
   });
 
+  it('tells the user when a resumed session has expired', () => {
+    render(<GraphPanel {...graphProps} sessionActive={false} ontology={null} expired />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('That session has expired');
+  });
+
   it('shows errors', () => {
     render(<GraphPanel {...graphProps} sessionActive ontology={null} error="Session not found or expired." />);
 
@@ -78,7 +86,7 @@ describe('DetailPanel', () => {
 
 describe('PipelinePanel', () => {
   it('shows a hint without a session and the six guided steps', () => {
-    render(<PipelinePanel pipeline={null} connectionLost={false} />);
+    render(<PipelinePanel pipeline={null} connectionLost={false} guided={null} />);
 
     expect(screen.getByText(/Pick a sample database to start/)).toBeInTheDocument();
     expect(screen.getByText('Classify tables')).toBeInTheDocument();

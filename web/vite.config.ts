@@ -31,6 +31,8 @@ export default defineConfig({
       reportsDirectory: 'coverage',
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx', 'src/**/*.d.ts'],
+      // CI gate: the run fails below these minimums.
+      thresholds: { lines: 60, statements: 60 },
     },
   },
 });

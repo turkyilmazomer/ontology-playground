@@ -8,7 +8,7 @@ export interface Sample {
   attribution: string;
 }
 
-export type ProvenanceKind = 'directMapping' | 'inferred' | 'llmSuggested' | 'userAccepted' | 'userEdited';
+export type ProvenanceKind = 'directMapping' | 'inferred' | 'llmSuggested' | 'userAccepted' | 'userEdited' | 'suggested';
 
 export interface Evidence {
   kind: string;
@@ -63,11 +63,16 @@ export interface Schema {
   foreignKeys: ForeignKey[];
 }
 
+export type TableRole = 'concept' | 'linkTable' | 'enumeration';
+
 export interface OntClass {
   id: string;
   label: string;
   sourceTable: string;
   provenance: Provenance;
+  role: TableRole;
+  description: string | null;
+  synonyms: string[];
 }
 
 export interface ObjectProperty {
@@ -78,6 +83,9 @@ export interface ObjectProperty {
   sourceForeignKeyId: string;
   characteristics: string[];
   provenance: Provenance;
+  source: 'foreignKey' | 'linkTable' | 'chain';
+  inverseName: string | null;
+  superProperties: string[];
 }
 
 export interface DataProperty {

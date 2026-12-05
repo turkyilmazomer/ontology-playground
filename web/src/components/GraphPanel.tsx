@@ -12,18 +12,29 @@ interface GraphPanelProps {
   sessionActive: boolean;
   ontology: Ontology | null;
   error: string | null;
+  expired: boolean;
   selectedClassId: string | null;
+  highlightedEdgeIds: string[];
   onSelectSample: (sample: Sample) => void;
   onSelectClass: (classId: string | null) => void;
 }
 
 /** Center panel: sample picker before a session, then the ontology graph. */
 export function GraphPanel(props: GraphPanelProps) {
-  const { samples, samplesError, sessionActive, ontology, error, selectedClassId, onSelectSample, onSelectClass } = props;
+  const { samples, samplesError, sessionActive, ontology, error, expired, selectedClassId, highlightedEdgeIds, onSelectSample, onSelectClass } = props;
 
   const content = () => {
     if (!sessionActive) {
-      return <SamplePicker samples={samples} error={samplesError} onSelect={onSelectSample} />;
+      return (
+        <div className="graph-panel__picker">
+          {expired && (
+            <p role="alert" className="graph-panel__notice">
+              {t('session.expired')}
+            </p>
+          )}
+          <SamplePicker samples={samples} error={samplesError} onSelect={onSelectSample} />
+        </div>
+      );
     }
     if (error) {
       return <p role="alert">{error}</p>;
@@ -37,6 +48,7 @@ export function GraphPanel(props: GraphPanelProps) {
           <OntologyGraph
             ontology={ontology}
             selectedClassId={selectedClassId}
+            highlightedEdgeIds={highlightedEdgeIds}
             onSelectClass={onSelectClass}
             label={t('graph.title')}
           />
@@ -44,6 +56,7 @@ export function GraphPanel(props: GraphPanelProps) {
         <div className="graph-legend" aria-hidden="true">
           <span className="graph-legend__item graph-legend__item--declared">{t('graph.legend.declared')}</span>
           <span className="graph-legend__item graph-legend__item--inferred">{t('graph.legend.inferred')}</span>
+          <span className="graph-legend__item graph-legend__item--enumeration">{t('graph.legend.enumeration')}</span>
         </div>
       </>
     );

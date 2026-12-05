@@ -1,0 +1,198 @@
+import { ApiError } from './client';
+import type { Provenance, TableRole } from './types';
+
+/** Guided flow DTOs (see OntologyPlayground.Application/Guided/GuidedViews.cs). */
+
+export const guidedSteps = [
+  'classifyTables',
+  'nameConcepts',
+  'defineRelationships',
+  'defineMetrics',
+  'askQuestions',
+  'breakIt',
+] as const;
+
+export type GuidedStep = (typeof guidedSteps)[number];
+export type StepStatus = 'completed' | 'current' | 'locked' | 'unavailable';
+export type ItemStatus = 'pending' | 'decided' | 'skipped';
+export type ItemKind = 'table' | 'foreignKey' | 'linkTable';
+export type Characteristic = 'functional' | 'inverseFunctional' | 'transitive' | 'symmetric';
+export type Direction = 'forward' | 'reverse';
+
+export interface NameValue {
+  label: string;
+  description: string | null;
+  synonyms: string[];
+}
+
+export interface RelationshipValue {
+  name: string;
+  direction: Direction;
+  characteristics: Characteristic[];
+  inferChain: boolean;
+  inverse: string | null;
+}
+
+export interface DecisionValue {
+  role: TableRole | null;
+  name: NameValue | null;
+  relationship: RelationshipValue | null;
+}
+
+export type MatchField = 'role' | 'label' | 'name' | 'direction' | 'characteristics';
+
+export interface FieldMatch {
+  field: MatchField;
+  matched: boolean;
+  missing: string[];
+  unexpected: string[];
+}
+
+export interface MatchResult {
+  isMatch: boolean;
+  fields: FieldMatch[];
+}
+
+export interface Suggestion {
+  id: string;
+  step: GuidedStep;
+  targetId: string;
+  proposedValue: DecisionValue;
+  provenance: Provenance;
+  rule: string;
+}
+
+export interface AssumptionNote {
+  step: GuidedStep;
+  targetId: string;
+  expected: string;
+  actual: string;
+}
+
+export interface WalkthroughNote {
+  available: boolean;
+  expected: DecisionValue | null;
+  explanation: string | null;
+  match: MatchResult | null;
+  assumptions: AssumptionNote[];
+}
+
+export interface ItemWarning {
+  kind: 'droppedAttributes';
+  columns: string[];
+}
+
+export interface ItemReveal {
+  suggestion: Suggestion;
+  suggestionMatch: MatchResult;
+  walkthrough: WalkthroughNote | null;
+  warnings: ItemWarning[];
+}
+
+export interface ColumnFacts {
+  name: string;
+  declaredType: string;
+  primaryKey: boolean;
+  foreignKey: boolean;
+}
+
+export interface TableFacts {
+  name: string;
+  rowCount: number;
+  columns: ColumnFacts[];
+  outgoing: string[];
+  incoming: string[];
+  role: TableRole;
+}
+
+export interface RelationshipFacts {
+  kind: ItemKind;
+  fromTable: string;
+  toTable: string;
+  columns: string[];
+  fromLabel: string;
+  toLabel: string;
+  selfReference: boolean;
+  targetIsEnumeration: boolean;
+  inferred: boolean;
+}
+
+export interface StepItem {
+  targetId: string;
+  kind: ItemKind;
+  status: ItemStatus;
+  table: TableFacts | null;
+  relationship: RelationshipFacts | null;
+  answer: DecisionValue | null;
+  firstAnswerMatched: boolean | null;
+  reveal: ItemReveal | null;
+}
+
+export interface StepCounter {
+  basis: 'walkthrough' | 'suggestion';
+  matched: number;
+  compared: number;
+  skipped: number;
+  answered: number;
+  total: number;
+}
+
+export interface StepView {
+  step: GuidedStep;
+  status: StepStatus;
+  intro: string | null;
+  counter: StepCounter;
+  items: StepItem[];
+}
+
+export interface SessionOverview {
+  sessionId: string;
+  sampleId: string | null;
+  pipelineStatus: 'pending' | 'running' | 'completed' | 'failed';
+  hasWalkthrough: boolean;
+  currentStep: GuidedStep | null;
+  steps: { step: GuidedStep; status: StepStatus }[];
+}
+
+async function send<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set('Accept', 'application/json');
+  const response = await fetch(url, { ...init, headers });
+  if (!response.ok) {
+    let title = response.statusText;
+    try {
+      const problem = (await response.json()) as { title?: string };
+      title = problem.title ?? title;
+    } catch {
+      // Not JSON; keep the status text.
+    }
+    throw new ApiError(title, response.status);
+  }
+  return (await response.json()) as T;
+}
+
+const base = (sessionId: string) => `/api/sessions/${encodeURIComponent(sessionId)}`;
+
+export function fetchOverview(sessionId: string, signal?: AbortSignal): Promise<SessionOverview> {
+  return send<SessionOverview>(base(sessionId), { signal });
+}
+
+export function fetchStep(sessionId: string, step: GuidedStep, signal?: AbortSignal): Promise<StepView> {
+  return send<StepView>(`${base(sessionId)}/steps/${step}`, { signal });
+}
+
+export function submitDecision(sessionId: string, step: GuidedStep, targetId: string, answer: Partial<DecisionValue>): Promise<StepItem> {
+  return send<StepItem>(`${base(sessionId)}/steps/${step}/decisions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ targetId, ...answer }),
+  });
+}
+
+export function revealSuggestion(sessionId: string, step: GuidedStep, targetId: string): Promise<StepItem> {
+  return send<StepItem>(`${base(sessionId)}/steps/${step}/suggestions/${encodeURIComponent(targetId)}`, { method: 'POST' });
+}
+
+export function completeStep(sessionId: string, step: GuidedStep): Promise<StepView> {
+  return send<StepView>(`${base(sessionId)}/steps/${step}/complete`, { method: 'POST' });
+}

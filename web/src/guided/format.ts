@@ -1,0 +1,83 @@
+import type { AssumptionNote, Characteristic, DecisionValue, FieldMatch, GuidedStep } from '../api/guided';
+import type { TableRole } from '../api/types';
+import { t } from '../i18n';
+
+const roleKeys = {
+  concept: 'role.concept',
+  linkTable: 'role.linkTable',
+  enumeration: 'role.enumeration',
+} as const;
+
+const characteristicKeys = {
+  functional: 'characteristic.functional',
+  inverseFunctional: 'characteristic.inverseFunctional',
+  transitive: 'characteristic.transitive',
+  symmetric: 'characteristic.symmetric',
+} as const;
+
+/** Server tokens are PascalCase enum names ("Functional", "InferChain"); the UI uses camelCase. */
+function camel(token: string): string {
+  return token.charAt(0).toLowerCase() + token.slice(1);
+}
+
+export function roleLabel(role: TableRole): string {
+  return t(roleKeys[role]);
+}
+
+/** Readable name of a characteristic token, including the "also infer indirect chain" option. */
+export function tokenLabel(token: string): string {
+  const key = camel(token);
+  if (key === 'inferChain') return t('characteristic.inferChain');
+  return key in characteristicKeys ? t(characteristicKeys[key as Characteristic]) : token;
+}
+
+/** One-line summary of an answer for the card. */
+export function formatAnswer(value: DecisionValue): string {
+  if (value.role) return roleLabel(value.role);
+  if (value.name) {
+    const synonyms = value.name.synonyms.length > 0 ? ` (${value.name.synonyms.join(', ')})` : '';
+    return `${value.name.label}${synonyms}`;
+  }
+  if (value.relationship) {
+    const relationship = value.relationship;
+    const parts = [relationship.name, t(`direction.${relationship.direction}`)];
+    parts.push(...relationship.characteristics.map((characteristic) => tokenLabel(characteristic)));
+    if (relationship.inferChain) parts.push(t('characteristic.inferChain'));
+    if (relationship.inverse) parts.push(t('answer.inverse', { name: relationship.inverse }));
+    return parts.join(' · ');
+  }
+  return '—';
+}
+
+/** Explains a field comparison, e.g. "Expected: also infer indirect chain". */
+export function describeField(field: FieldMatch): string {
+  const name = t(`field.${field.field}`);
+  if (field.matched) return t('match.fieldMatched', { field: name });
+  const details = [
+    ...field.missing.map((token) => t('match.expected', { value: tokenLabel(token) })),
+    ...field.unexpected.map((token) => t('match.notExpected', { value: tokenLabel(token) })),
+  ];
+  return details.length > 0 ? `${name}: ${details.join('; ')}` : t('match.fieldDiffers', { field: name });
+}
+
+/** Note for an explanation that assumes an earlier choice the user did not make. */
+export function describeAssumption(note: AssumptionNote): string {
+  if (note.step === 'classifyTables') {
+    return t('assumption.role', {
+      target: note.targetId,
+      expected: roleLabel(camel(note.expected) as TableRole),
+      actual: roleLabel(camel(note.actual) as TableRole),
+    });
+  }
+  return note.actual === ''
+    ? t('assumption.labelMissing', { target: note.targetId, expected: note.expected })
+    : t('assumption.label', { target: note.targetId, expected: note.expected, actual: note.actual });
+}
+
+/** Which form an item uses. */
+export function answerKind(step: GuidedStep): 'role' | 'name' | 'relationship' | null {
+  if (step === 'classifyTables') return 'role';
+  if (step === 'nameConcepts') return 'name';
+  if (step === 'defineRelationships') return 'relationship';
+  return null;
+}

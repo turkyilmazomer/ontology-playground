@@ -1,0 +1,363 @@
+{
+  "database": "chinook",
+  "steps": [
+    {
+      "step": "ClassifyTables",
+      "intro": "Not every table is a business concept. Some only connect two other tables, and some are short lists of allowed values. Decide what each table is before you decide what to call it.",
+      "items": [
+        {
+          "target": "Album",
+          "expected": "Concept",
+          "explanation": "Albums have their own identity and a title, and tracks belong to them. That makes Album a business concept."
+        },
+        {
+          "target": "Artist",
+          "expected": "Concept",
+          "explanation": "Artist has only a name, like a lookup table, but there are 275 of them and the list grows with the catalogue. A value list is short and stable; artists are real-world entities that albums belong to."
+        },
+        {
+          "target": "Customer",
+          "expected": "Concept",
+          "explanation": "Customers have many attributes (name, address, email) and invoices point to them. A clear concept."
+        },
+        {
+          "target": "Employee",
+          "expected": "Concept",
+          "explanation": "Employees have their own attributes and relationships: customers are assigned a support rep, and employees report to each other."
+        },
+        {
+          "target": "Genre",
+          "expected": "Enumeration",
+          "explanation": "25 rows with a single name column, used to classify tracks. Genres are a controlled vocabulary, so we model them as a SKOS concept scheme: values to choose from, not things with a life of their own."
+        },
+        {
+          "target": "Invoice",
+          "expected": "Concept",
+          "explanation": "An invoice is a business event with a date, an address and a total."
+        },
+        {
+          "target": "InvoiceLine",
+          "expected": "Concept",
+          "explanation": "InvoiceLine has its own attributes (UnitPrice, Quantity), so it is a concept, not just a link between Invoice and Track."
+        },
+        {
+          "target": "MediaType",
+          "expected": "Enumeration",
+          "explanation": "Five file formats, each just a name, used to classify tracks. A textbook value list."
+        },
+        {
+          "target": "Playlist",
+          "expected": "Concept",
+          "explanation": "Like Genre it only has a name, but playlists are created by users and only reached through PlaylistTrack. A value list classifies other things; a playlist groups them."
+        },
+        {
+          "target": "PlaylistTrack",
+          "expected": "LinkTable",
+          "explanation": "PlaylistTrack has only two foreign keys and no attributes: it is the many-to-many relationship \"Playlist contains Track\"."
+        },
+        {
+          "target": "Track",
+          "expected": "Concept",
+          "explanation": "Tracks are what the store sells: name, composer, length, price. The centre of the model."
+        }
+      ]
+    },
+    {
+      "step": "NameConcepts",
+      "intro": "Table names are written for databases, not for people. Give each concept the name your business uses, a one-sentence description, and the other words people use for it. An AI agent can only match a question to a concept if the words line up.",
+      "items": [
+        {
+          "target": "Album",
+          "expected": {
+            "label": "Album",
+            "description": "A music release that groups tracks by one artist.",
+            "synonyms": [
+              "Record",
+              "Release"
+            ]
+          },
+          "explanation": "The table name is already business language. Synonyms help when people ask about \"records\" or \"releases\"."
+        },
+        {
+          "target": "Artist",
+          "expected": {
+            "label": "Artist",
+            "description": "A musician or band that releases albums.",
+            "synonyms": [
+              "Band",
+              "Performer"
+            ]
+          },
+          "explanation": "Questions often say \"band\"; listing it as a synonym lets the agent find the concept."
+        },
+        {
+          "target": "Customer",
+          "expected": {
+            "label": "Customer",
+            "description": "A person who buys tracks from the store.",
+            "synonyms": [
+              "Buyer",
+              "Client"
+            ]
+          },
+          "explanation": "Fine as is. The description makes clear that customers are people, not companies, even though some have a Company field."
+        },
+        {
+          "target": "Employee",
+          "expected": {
+            "label": "Employee",
+            "description": "A staff member of the store; some act as support representatives for customers.",
+            "synonyms": [
+              "Support rep",
+              "Staff member"
+            ]
+          },
+          "explanation": "The description matters later: Customer.SupportRepId points to Employee. Without \"support rep\" as a synonym, the question \"Which support rep has the most customers?\" has no obvious match."
+        },
+        {
+          "target": "Genre",
+          "expected": {
+            "label": "Genre",
+            "description": "A musical style used to classify tracks.",
+            "synonyms": [
+              "Style"
+            ]
+          },
+          "explanation": "Short and clear."
+        },
+        {
+          "target": "Invoice",
+          "expected": {
+            "label": "Invoice",
+            "description": "A purchase made by a customer, with billing address and total.",
+            "synonyms": [
+              "Order",
+              "Purchase",
+              "Sale"
+            ]
+          },
+          "explanation": "People ask about \"orders\" and \"sales\". Mapping those words to Invoice prevents the agent from looking for a table that does not exist."
+        },
+        {
+          "target": "InvoiceLine",
+          "expected": {
+            "label": "Invoice Line",
+            "description": "One purchased track on an invoice, with its price and quantity.",
+            "synonyms": [
+              "Line item",
+              "InvoiceLine"
+            ]
+          },
+          "explanation": "Splitting the PascalCase name is a good start. \"Line item\" is how most people say it, and keeping the technical name as a synonym helps people who know the schema."
+        },
+        {
+          "target": "MediaType",
+          "expected": {
+            "label": "File Format",
+            "description": "The file format a track is delivered in, such as MPEG or AAC.",
+            "synonyms": [
+              "Media type",
+              "Format"
+            ]
+          },
+          "explanation": "\"Media type\" is the database's word; people say \"format\" or \"file format\". Keeping \"Media type\" as a synonym still matches questions that use the schema's term."
+        },
+        {
+          "target": "Playlist",
+          "expected": {
+            "label": "Playlist",
+            "description": "A named collection of tracks.",
+            "synonyms": []
+          },
+          "explanation": "Already clear."
+        },
+        {
+          "target": "Track",
+          "expected": {
+            "label": "Track",
+            "description": "A single song or recording sold by the store.",
+            "synonyms": [
+              "Song",
+              "Recording"
+            ]
+          },
+          "explanation": "\"Song\" is the most common word in questions; without it \"Top 10 songs\" would not match Track."
+        }
+      ]
+    },
+    {
+      "step": "DefineRelationships",
+      "intro": "A foreign key says that two tables are connected, not how. Name each relationship so it reads as a sentence, check its direction, and decide its characteristics: a functional relationship has at most one target; a transitive one lets a reasoner follow chains.",
+      "items": [
+        {
+          "target": "Album.ArtistId",
+          "expected": {
+            "name": "byArtist",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "Each album has exactly one artist here, so the relationship is functional. \"Album by Artist\" reads like a sentence; \"has\" is a safe default but says little."
+        },
+        {
+          "target": "Customer.SupportRepId",
+          "expected": {
+            "name": "hasSupportRep",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "The column name hides the meaning: SupportRepId points to Employee, not to a \"SupportRep\" table. The relationship name carries the role."
+        },
+        {
+          "target": "Employee.ReportsTo",
+          "expected": {
+            "name": "reportsTo",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": true,
+            "inverse": null
+          },
+          "explanation": "The column records each employee's direct manager, so reportsTo is functional: one direct manager. If we simply made reportsTo transitive, it would lose that meaning: after inference, \"reports to\" would also cover the manager's manager, and \"Who is Jane's manager?\" would get several answers. So we keep the direct link as it is and put the chain in a separate property, reportsToChain, which is transitive. Because reportsTo is a sub-property of it, every direct link is also a link in the chain, and the reasoner fills in the indirect ones."
+        },
+        {
+          "target": "Invoice.CustomerId",
+          "expected": {
+            "name": "billedTo",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "\"Invoice billed to Customer\" tells the agent what the link means; \"has customer\" works but is vague."
+        },
+        {
+          "target": "InvoiceLine.InvoiceId",
+          "expected": {
+            "name": "partOfInvoice",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "A line belongs to one invoice. \"Part of\" makes the whole–part structure explicit, which helps when aggregating lines into invoice totals.",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "InvoiceLine",
+              "role": "Concept"
+            }
+          ]
+        },
+        {
+          "target": "InvoiceLine.TrackId",
+          "expected": {
+            "name": "forTrack",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "Each line sells one track. \"For track\" reads naturally: \"a line for track X\".",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "InvoiceLine",
+              "role": "Concept"
+            }
+          ]
+        },
+        {
+          "target": "Track.AlbumId",
+          "expected": {
+            "name": "appearsOn",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "In this database a track belongs to one album, so the relationship is functional. (In the real world a song can appear on several albums; the schema decides here.)"
+        },
+        {
+          "target": "Track.GenreId",
+          "expected": {
+            "name": "hasGenre",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "Genre is an enumeration, so the target is a concept from the Genre scheme. \"Has genre\" is the standard name.",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "Genre",
+              "role": "Enumeration"
+            }
+          ]
+        },
+        {
+          "target": "Track.MediaTypeId",
+          "expected": {
+            "name": "hasFormat",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "Use the business word chosen in step 2 (\"format\"), so names stay consistent.",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "MediaType",
+              "role": "Enumeration"
+            },
+            {
+              "step": "NameConcepts",
+              "target": "MediaType",
+              "label": "File Format"
+            }
+          ]
+        },
+        {
+          "target": "PlaylistTrack",
+          "expected": {
+            "name": "contains",
+            "direction": "Forward",
+            "characteristics": [],
+            "inferChain": false,
+            "inverse": "inPlaylist"
+          },
+          "explanation": "The link table becomes a many-to-many relationship: a playlist contains many tracks and a track can be in many playlists, so neither direction is functional. Naming the inverse lets the agent answer \"Which playlists include this track?\".",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "PlaylistTrack",
+              "role": "LinkTable"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -219,7 +219,7 @@ Walkthrough içerikleri M2'de taslak olarak yazılır; ben (Ömer) gözden geçi
 - Adım 4: metrik tanımlama. Öneriler (ör. Chinook Revenue = `SUM(InvoiceLine.UnitPrice * InvoiceLine.Quantity)`) + kullanıcı onayı; metrik ifadesi SQL guard'dan geçirilerek doğrulanır.
 - `IMappingGenerator` (R2RML Turtle), `IShapeGenerator` (NOT NULL, UNIQUE, FK, profil aralıklarından SHACL).
 - `IMaterializer`: limit 200.000 üçlü (aşılırsa kullanıcıya bildir). 200.000 üçlü limiti reasoning ile çıkarılan üçlüler dahil kontrol edilir.
-- `IReasoner`: kurallar `rdfs:subClassOf`, `rdfs:domain`, `rdfs:range`, `owl:inverseOf`, `owl:TransitiveProperty`, `owl:SymmetricProperty`, `owl:hasValue` ile tanımlı sınıflar. Sabit noktaya kadar çalışır; çıkarımlar ayrı named graph'ta, kural + öncüllerle.
+- `IReasoner`: kurallar `rdfs:subClassOf`, `rdfs:subPropertyOf`, `rdfs:domain`, `rdfs:range`, `owl:inverseOf`, `owl:TransitiveProperty`, `owl:SymmetricProperty`, `owl:hasValue` ile tanımlı sınıflar. Sabit noktaya kadar çalışır; çıkarımlar ayrı named graph'ta, kural + öncüllerle.
 - `IShaclValidator` → kalite paneli (ihlal + ilgili satırlar).
 - UI: çıkarılan kenarlar kesik çizgi; tıklayınca "Why?" paneli; pipeline zaman çizelgesinde aşama artefaktları (Turtle, R2RML, SHACL raporu) görüntülenebilir.
 - **Kabul:** Chinook'ta `reportsTo` transitive işaretlenince dolaylı raporlama zinciri çıkarılıyor ve "Why?" açıklaması doğru kuralı gösteriyor; Northwind için SHACL raporu üretiliyor; R2RML/SHACL snapshot testleri sabit.
@@ -231,6 +231,7 @@ Walkthrough içerikleri M2'de taslak olarak yazılır; ben (Ömer) gözden geçi
 - Kapsam kontrolü: ontoloji soruyu kapsamıyorsa SQL üretme, eksik kavramı söyle.
 - Ablation: aynı soru yalnızca DDL ile; iki SQL diff + iki sonuç; `questions.json`'daki altın SQL ile doğruluk işareti.
 - Break it: kullanıcı bir metriği/ilişkiyi bilerek değiştirir, aynı soru yeniden çalışır, fark vurgulanır.
+- Break it, tamamlanmış bir adımdaki kararı değiştirmeyi destekler; OntologyBuilder sonraki adımları yeniden hesaplar ve etkilenen kararlar işaretlenir.
 - UI: sorgu izi animasyonu (sorudaki kavramlar → graph'ta yol → SQL → sonuç).
 - `questions.json` her örnek için 5–8 soru + altın SQL; bunlar aynı zamanda entegrasyon testi.
 - **Kabul:** Üç örnekte ablation ölçüm tablosu üretiliyor (ontolojili/ontolojisiz doğruluk); en az iki örnekte ölçülebilir fark var — yoksa dur ve raporla.
@@ -240,6 +241,7 @@ Walkthrough içerikleri M2'de taslak olarak yazılır; ben (Ömer) gözden geçi
 - Export: Turtle, RDF/XML (OWL), JSON-LD, R2RML, SHACL; base IRI seçimi; provenance annotation'larını dahil et/etme.
 - Güvenlik sertleştirme: rate limiter, IP başına günlük LLM kotası (BYO key yoksa), container non-root + read-only filesystem (session klasörü hariç), loglarda key/veri yok.
 - README (EN), mimari doküman, katkı rehberi, Apache-2.0 lisansı.
+- Kural gerekçeleri ve kanıt metinleri sunucuda metin olarak değil, kural kodu + parametre olarak dönsün; metinler i18n dosyasından üretilsin.
 - Railway deploy.
 - **Kabul:** Public demo URL'inde Explore ve Build yolları çalışıyor; export dosyaları başka bir araçta (ör. Protégé) açılabiliyor.
 
