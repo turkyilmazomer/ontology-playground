@@ -1,0 +1,27 @@
+{
+  "app.title": "Ontology Playground",
+  "app.tagline": "Learn how an ontology is built from a SQL database — and how an AI agent uses it.",
+  "api.status.label": "API",
+  "api.status.checking": "checking…",
+  "api.status.online": "online",
+  "api.status.offline": "offline",
+
+  "pipeline.title": "Guided steps",
+  "pipeline.hint": "Pick a sample database to start. Steps unlock as you go.",
+  "step.classifyTables": "Classify tables",
+  "step.nameConcepts": "Name concepts",
+  "step.defineRelationships": "Define relationships",
+  "step.defineMetrics": "Define metrics",
+  "step.askQuestions": "Ask questions",
+  "step.breakIt": "Break it",
+
+  "graph.title": "Ontology graph",
+  "graph.empty": "No ontology yet. Choose a sample to see its concepts and relationships here.",
+
+  "detail.title": "Details",
+  "detail.empty": "Select a concept or relationship to see its source table, columns and provenance.",
+
+  "query.label": "Ask a question",
+  "query.placeholder": "Ask a question about the data (available in step 5)",
+  "query.submit": "Ask"
+}

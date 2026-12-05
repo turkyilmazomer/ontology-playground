@@ -1,0 +1,7 @@
+# Test-only analyzer overrides. Inherits everything else from the root .editorconfig;
+# production code under src/ keeps these rules enabled.
+
+[*.cs]
+dotnet_diagnostic.S109.severity = none       # magic numbers: literal expectations in assertions are intended
+dotnet_diagnostic.CA1707.severity = none     # underscores in test method names
+dotnet_diagnostic.CA1515.severity = none     # xUnit requires public test classes

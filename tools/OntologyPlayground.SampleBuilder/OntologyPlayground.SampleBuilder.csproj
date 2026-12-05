@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>OntologyPlayground.SampleBuilder</RootNamespace>
+    <!-- Internal CLI tool: no public API surface, XML doc comments not required. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OntologyPlayground.Application\OntologyPlayground.Application.csproj" />
+  </ItemGroup>
+</Project>

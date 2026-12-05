@@ -1,0 +1,41 @@
+# CLAUDE.md
+
+**[PLAN.md](PLAN.md) bu projenin tek kaynak dokümanıdır.** Ürün kapsamı, mimari, milestone'lar, kabul kriterleri ve açık kararlar orada. Bu dosya yalnızca çalışma kurallarını ve kullanıcının oturumlarda verdiği kalıcı tercihleri tutar; PLAN.md ile çelişirse PLAN.md geçerlidir, ama çelişkiyi kullanıcıya bildir.
+
+## Çalışma kuralları (PLAN.md §2'den)
+
+1. **Döngü:** Her milestone'da discover → plan → write → verify. Kod yazmadan önce kısa bir plan yaz ve dosya listesini göster.
+2. **Milestone sınırı:** Bir milestone'un kabul kriterleri sağlanmadan sonrakine geçme. Her milestone sonunda dur, özet ver ve onay bekle.
+3. **Clean Architecture zorunlu.** Bağımlılık yönü: `Api → Application → Domain`, `Infrastructure* → Application/Domain`. Domain hiçbir projeye ve hiçbir NuGet paketine bağımlı değildir.
+4. **SonarQube kalitesi:** `Nullable` enable, `TreatWarningsAsErrors=true`, `AnalysisLevel=latest-recommended`, `.editorconfig` kuralları. Bilişsel karmaşıklığı düşük metotlar, magic number yok, `async` metotlarda `CancellationToken`.
+5. **Test:** Her milestone kendi testleriyle gelir. RDF/Turtle/R2RML/SHACL çıktıları **Verify** snapshot testleriyle sabitlenir. Coverage `coverlet` ile toplanır.
+6. **LLM sınırı:** LLM asla Turtle, SQL DDL veya kod üretmez; yalnızca JSON şemaya uyan öneriler döner. Veri değerleri ve kolon yorumları promptta "veri" olarak etiketlenir.
+7. **Açık kararlar** (PLAN.md §10) karşına çıkarsa varsayılanı uygula ve özet mesajında belirt; geri dönüşü zor bir kararsa dur ve sor.
+8. Kod, identifier'lar, commit mesajları ve UI metinleri **İngilizce**. UI metinleri resource dosyasından gelir (i18n hazır).
+9. Yeni paket eklemeden önce gerekçesini yaz. Bu plandaki paketler dışında bir şey eklemen gerekiyorsa sor.
+
+## Kullanıcı tercihleri
+
+### Commit ve push
+- Her milestone sonunda, kullanıcı milestone'u **onayladıktan sonra** tek bir commit at. Bunun dışında commit yapma.
+- Commit mesajı İngilizce.
+- Kullanıcı açıkça söylemeden **push yapma**. Remote'u kullanıcı yönetir.
+
+### Paket ve sürüm politikası
+- Tüm NuGet paket sürümleri [Directory.Packages.props](Directory.Packages.props)'ta sabitlenir (central package management, transitive pinning açık). `.csproj` içinde sürüm yazılmaz.
+- .NET SDK sürümü [global.json](global.json) ile kilitlidir (`rollForward: latestPatch`).
+- npm bağımlılıkları tam sürümle yazılır (`web/.npmrc`: `save-exact=true`) ve `package-lock.json` commit'lenir.
+- PLAN.md'de adı geçmeyen her paket için önce gerekçe yaz ve kullanıcı onayı al.
+- SonarAnalyzer.CSharp tüm projelerde etkindir. Kural seviyeleri `.editorconfig` dosyalarından yönetilir. Generated dosyalar (`obj/**`, `*.g.cs`, `*.generated.cs`, `*.designer.cs`) analiz dışıdır. Test projelerine özgü gevşetmeler yalnızca [tests/.editorconfig](tests/.editorconfig)'de durur.
+
+## Komutlar
+
+```bash
+dotnet build OntologyPlayground.slnx                     # uyarılar hata sayılır
+dotnet test --solution OntologyPlayground.slnx --coverlet --coverlet-output-format cobertura
+dotnet run --project src/OntologyPlayground.AppHost      # Aspire: Api + Vite dev server
+cd web && npm ci && npm run build                        # tip kontrolü + üretim build'i
+docker compose up --build                                # http://localhost:8080
+```
+
+Testler Microsoft.Testing.Platform ile çalışır (`global.json` → `test.runner`). Coverage için `coverlet.MTP` kullanılır.

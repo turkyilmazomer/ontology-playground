@@ -1,0 +1,296 @@
+# Ontology Playground — Uygulama Planı (Claude Code için)
+
+> Bu dosyayı repo köküne koy. Claude Code'a ilk mesaj olarak şunu ver:
+> **"PLAN.md'yi baştan sona oku. 'Çalışma kuralları' bölümüne uy. M0 ile başla; M0 bitince dur ve onayımı bekle."**
+
+---
+
+## 1. Ürün özeti
+
+Ontology Playground, bir SQL veritabanından **ontolojinin nasıl kurulduğunu ve bir AI ajanı tarafından nasıl kullanıldığını** adım adım, yaparak öğreten açık kaynak bir web uygulamasıdır.
+
+Kullanıcı iki yoldan birini seçer:
+
+1. **Explore (örneklerden öğren):** Northwind, Chinook ve sentetik havacılık veritabanları için hazır, açıklamalı bir "walkthrough" vardır. Kullanıcı her adımda hangi kararın neden verildiğini görür.
+2. **Build (kendininkini kur):** Kullanıcı kendi SQLite dosyasını yükler ve aynı adımları rehberli olarak kendi verisinde yapar. Sonunda ontolojiyi dışa aktarır.
+
+### Rehberli akışın altı adımı
+
+Her iki yol da aynı altı adımdan geçer. Her adımda önce kullanıcı karar verir, sonra sistemin (deterministik + LLM) önerisini ve gerekçesini görür.
+
+| # | Adım | Kullanıcının kararı | Öğretilen kavram |
+|---|------|--------------------|------------------|
+| 1 | Classify tables | Bu tablo bir kavram mı (class), iki kavram arasındaki ilişki mi (link table), bir değer listesi mi (enum)? | Class vs relationship |
+| 2 | Name concepts | `InvoiceLine` gerçekte ne? Etiket, açıklama, eşanlamlılar | İş dili, etiketleme |
+| 3 | Define relationships | İlişkinin adı, yönü, karakteristiği (transitive, inverse, functional) | Object property, reasoning |
+| 4 | Define metrics | "Revenue" tam olarak nasıl hesaplanır? Tanımı onayla | Semantic layer, certified definition |
+| 5 | Ask questions | Ajan soruyu ontolojiyle cevaplar; aynı soru ontolojisiz de sorulur (ablation) | Ontolojinin değeri |
+| 6 | Break it | Kullanıcı bilerek yanlış bir tanım onaylar, cevabın bozulduğunu görür | Neden insan onayı gerekir |
+
+Ayrıca **Auto mode**: tüm adımları önerilerle tek tıkla kurar (rehberli akışın kısayolu).
+
+### Kapsam dışı (MVP)
+SQL dump yükleme, canlı DB bağlantısı, kullanıcı hesapları, tam ontoloji editörü, OWL DL reasoning, AdventureWorks/WWI, NVIDIA Auto Ontology entegrasyonu (v0.2), Ossie export (v0.2), MCP export (v0.2), NL→SPARQL (v0.2).
+
+---
+
+## 2. Çalışma kuralları (Claude Code için)
+
+1. **Döngü:** Her milestone'da discover → plan → write → verify. Kod yazmadan önce kısa bir plan yaz ve dosya listesini göster.
+2. **Milestone sınırı:** Bir milestone'un kabul kriterleri sağlanmadan sonrakine geçme. Her milestone sonunda dur, özet ver ve onay bekle.
+3. **Clean Architecture zorunlu.** Bağımlılık yönü: `Api → Application → Domain`, `Infrastructure* → Application/Domain`. Domain hiçbir projeye ve hiçbir NuGet paketine bağımlı değildir.
+4. **SonarQube kalitesi:** `Nullable` enable, `TreatWarningsAsErrors=true`, `AnalysisLevel=latest-recommended`, `.editorconfig` kuralları. Bilişsel karmaşıklığı düşük metotlar, magic number yok, `async` metotlarda `CancellationToken`.
+5. **Test:** Her milestone kendi testleriyle gelir. RDF/Turtle/R2RML/SHACL çıktıları **Verify** snapshot testleriyle sabitlenir. Coverage `coverlet` ile toplanır.
+6. **LLM sınırı:** LLM asla Turtle, SQL DDL veya kod üretmez; yalnızca JSON şemaya uyan öneriler döner. Veri değerleri ve kolon yorumları promptta "veri" olarak etiketlenir.
+7. **Açık kararlar** (bölüm 10) karşına çıkarsa varsayılanı uygula ve özet mesajında belirt; geri dönüşü zor bir kararsa dur ve sor.
+8. Kod, identifier'lar, commit mesajları ve UI metinleri **İngilizce**. UI metinleri resource dosyasından gelir (i18n hazır).
+9. Yeni paket eklemeden önce gerekçesini yaz. Bu plandaki paketler dışında bir şey eklemen gerekiyorsa sor.
+
+---
+
+## 3. Teknoloji yığını
+
+| Alan | Seçim |
+|------|-------|
+| Runtime | .NET 10, ASP.NET Core minimal API |
+| Orkestrasyon (dev) | .NET Aspire (AppHost + ServiceDefaults) |
+| RDF, SPARQL, serializer'lar | `dotNetRdf` 3.5.x |
+| SHACL | `dotNetRdf.Shacl` 3.5.x |
+| SQLite | `Microsoft.Data.Sqlite` + `SQLitePCLRaw` (authorizer ve progress handler için) |
+| LLM | `Microsoft.Extensions.AI` (`IChatClient`), OpenAI uyumlu sağlayıcı + Ollama |
+| Gerçek zamanlı | Server-Sent Events |
+| Frontend | React + Vite + TypeScript + Cytoscape.js (+ `cytoscape-elk`) |
+| Test | xUnit, Verify, FluentAssertions yerine `Shouldly` (lisans sorunu yok), coverlet |
+| Paketleme | Docker (multi-stage), `docker-compose.yml` |
+| Hosted demo | Railway |
+
+**.NET'te hazır olmayan ve kendimiz yazacağımız üç bileşen:**
+- **Materializer:** Kendi ürettiğimiz R2RML'i uygulayan basit materyalizasyon (tablo → class, kolon → data property, FK → object property).
+- **Rule reasoner:** OWL 2 RL alt kümesi, SPARQL CONSTRUCT kuralları olarak. Her çıkarılan üçlü kural adı + öncül üçlüleri ile saklanır.
+- **SQL guard:** SQL parse etmek yerine SQLite authorizer (yalnızca SELECT/READ + izinli tablolar) + progress handler (zaman aşımı) + satır limiti.
+
+---
+
+## 4. Çözüm yapısı
+
+```text
+ontology-playground/
+├─ src/
+│  ├─ OntologyPlayground.Domain/                # Saf model, iş kuralları
+│  ├─ OntologyPlayground.Application/           # Use case'ler, pipeline, rehberli akış, port arayüzleri
+│  ├─ OntologyPlayground.Infrastructure/        # SQLite, LLM, session dosya deposu, SQL guard
+│  ├─ OntologyPlayground.Infrastructure.Semantics/  # dotNetRDF: mapping, R2RML, SHACL, reasoner, export
+│  ├─ OntologyPlayground.Api/                   # Endpoint'ler, SSE, rate limit, statik web
+│  ├─ OntologyPlayground.AppHost/               # Aspire
+│  └─ OntologyPlayground.ServiceDefaults/
+├─ web/                                         # React + Vite + TS
+├─ samples/
+│  ├─ northwind/  (db.sqlite, walkthrough.json, questions.json, precomputed/)
+│  ├─ chinook/    (aynı yapı)
+│  └─ aero/       (aynı yapı; db seed aracıyla üretilir)
+├─ tools/
+│  └─ OntologyPlayground.SampleBuilder/         # Aero DB seed + precomputed çıktı üretimi (CLI)
+├─ tests/
+│  ├─ OntologyPlayground.Domain.Tests/
+│  ├─ OntologyPlayground.Application.Tests/
+│  ├─ OntologyPlayground.Infrastructure.Tests/
+│  └─ OntologyPlayground.Api.IntegrationTests/
+├─ Directory.Build.props   # Nullable, TreatWarningsAsErrors, analyzers
+├─ Directory.Packages.props # Central package management
+├─ .editorconfig
+├─ docker-compose.yml
+└─ PLAN.md
+```
+
+### Domain'deki temel tipler
+
+```csharp
+// Şema
+public sealed record SchemaModel(IReadOnlyList<TableInfo> Tables, IReadOnlyList<ForeignKeyInfo> ForeignKeys);
+public sealed record ColumnProfile(string Column, double NullRatio, long DistinctCount, IReadOnlyList<string> TopValues, ValuePattern Pattern);
+
+// Ontoloji
+public sealed record OntologyModel(string BaseIri, IReadOnlyList<OntClass> Classes,
+    IReadOnlyList<OntObjectProperty> ObjectProperties, IReadOnlyList<OntDataProperty> DataProperties,
+    IReadOnlyList<OntMetric> Metrics);
+public enum TableRole { Concept, LinkTable, Enumeration }
+public enum PropertyCharacteristic { Transitive, Symmetric, Functional, InverseFunctional }
+public sealed record OntMetric(string Id, string Label, string Description, string SqlExpression, IReadOnlyList<string> UsesPropertyIds, Provenance Provenance);
+
+// Provenance
+public enum ProvenanceKind { DirectMapping, Inferred, LlmSuggested, UserAccepted, UserEdited }
+public sealed record Provenance(ProvenanceKind Kind, double? Confidence, IReadOnlyList<Evidence> Evidence, string? Rationale);
+
+// Öneri ve rehberli akış
+public sealed record Suggestion(string Id, GuidedStepKind Step, string TargetId, string ProposedValue, Provenance Provenance);
+public enum GuidedStepKind { ClassifyTables, NameConcepts, DefineRelationships, DefineMetrics, AskQuestions, BreakIt }
+public sealed record Decision(string TargetId, GuidedStepKind Step, string UserValue, bool MatchedSuggestion);
+
+// Sorgu
+public sealed record QueryTrace(string Question, IReadOnlyList<ConceptLink> LinkedConcepts,
+    IReadOnlyList<OntologyPath> Paths, string GeneratedSql, IReadOnlyList<GuardDecision> GuardDecisions,
+    QueryResult Result, int RepairAttempts);
+```
+
+### Application'daki portlar (Infrastructure uygular)
+
+`ISchemaReader`, `IProfiler`, `IForeignKeyInferrer`, `ISuggestionEngine` (deterministik + LLM birleşik), `ILlmClient` sarmalayıcısı, `IOntologyProjector` (OntologyModel → RDF), `IMappingGenerator` (R2RML), `IShapeGenerator` (SHACL), `IMaterializer`, `IReasoner`, `IShaclValidator`, `IQueryPlanner`, `ISqlGuardedExecutor`, `IExporter`, `ISessionStore`, `IWalkthroughRepository`.
+
+---
+
+## 5. Walkthrough formatı (Explore yolu)
+
+Her örnek veritabanı için `samples/{db}/walkthrough.json` rehberli akışın "doğru" kararlarını ve açıklamalarını taşır. Explore modunda kullanıcı kararını verir, sonra bu açıklamayı görür.
+
+```json
+{
+  "database": "chinook",
+  "steps": [
+    {
+      "step": "ClassifyTables",
+      "items": [
+        { "target": "InvoiceLine", "expected": "Concept",
+          "explanation": "InvoiceLine has its own attributes (UnitPrice, Quantity), so it is a concept, not just a link between Invoice and Track." },
+        { "target": "PlaylistTrack", "expected": "LinkTable",
+          "explanation": "PlaylistTrack has only two foreign keys and no attributes: it is the many-to-many relationship 'Playlist contains Track'." }
+      ]
+    },
+    {
+      "step": "DefineRelationships",
+      "items": [
+        { "target": "Employee.ReportsTo", "expected": { "name": "reportsTo", "characteristics": ["Transitive"] },
+          "explanation": "If A reports to B and B reports to C, A indirectly reports to C. Marking it transitive lets the reasoner infer the whole chain." }
+      ]
+    }
+  ]
+}
+```
+
+Walkthrough içerikleri M2'de taslak olarak yazılır; ben (Ömer) gözden geçireceğim.
+
+---
+
+## 6. Milestone'lar
+
+### M0 — İskelet ve standartlar
+- Solution ve projeler (bölüm 4), `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`.
+- Aspire AppHost: Api + web (Vite dev server).
+- React shell: üç panel düzeni (sol: adım/pipeline, orta: graph alanı, sağ: detay), alt sorgu çubuğu (boş).
+- `/health` endpoint, Dockerfile (multi-stage, web build dahil), `docker-compose.yml`.
+- GitHub Actions: build + test + coverage raporu.
+- **Kabul:** `dotnet test` yeşil; `docker compose up` ile boş arayüz açılıyor; analyzer uyarısı yok.
+
+### M1 — Şema, profil ve Direct Mapping (Explore'un temeli)
+- `samples/northwind` ve `samples/chinook` SQLite dosyalarını ekle (kaynak ve lisansı README'ye yaz; bulamazsan sor).
+- Ingest: `Mode=ReadOnly`, `immutable=1`, `PRAGMA integrity_check`, limitler (20 MB, 100 tablo).
+- `ISchemaReader` (sqlite_schema, pragma_table_info, pragma_foreign_key_list, pragma_index_list).
+- `IProfiler`: null oranı, ayrık sayı, min/max, top 5 değer, değer deseni (email, date, ISO country, 3-letter code, numeric id).
+- `IForeignKeyInferrer`: isim eşleşmesi + değer kapsama (≥ %95). Çıkarılan FK'ler `Inferred`.
+- Direct Mapping → `OntologyModel` (her tablo bir Concept, her FK bir object property).
+- `IOntologyProjector` → Turtle (Verify snapshot).
+- Session: 128 bit rastgele ID, session başına klasör, 24 saat TTL temizleyen `IHostedService`.
+- SSE: `stage.started / stage.artifact / stage.completed`.
+- UI: örnek seçimi, Cytoscape + ELK graph, düğüme tıklayınca kaynak tablo + kolon profilleri.
+- **Kabul:** Northwind ve Chinook graph olarak görünüyor; FK'siz bir test DB'sinde ilişkiler çıkarılıyor; Turtle snapshot'ları sabit.
+
+### M2 — Rehberli akış: adım 1–3 (deterministik öneriler)
+- Domain: `TableRole`, `Suggestion`, `Decision`, rehberli session durumu (hangi adımda, hangi kararlar).
+- Deterministik öneri kuralları:
+  - Classify: yalnızca 2 FK'den oluşan PK → LinkTable; az satırlı, tek metin kolonlu, çok referans alan tablo → Enumeration; diğerleri Concept.
+  - Name: PascalCase/snake_case'i insan okunur etikete çevir, çoğulu tekile indir.
+  - Relationships: self-referencing FK → Transitive adayı.
+- Use case'ler: `StartGuidedSession`, `GetStepItems`, `SubmitDecision`, `RevealSuggestion`, `CompleteStep`.
+- `walkthrough.json` formatı + Chinook ve Northwind için 1–3. adım taslak içerikleri.
+- UI: adım çubuğu (1–6), her öğe için "kararını ver → önerimizi gör → açıklamayı oku" kartı; graph her kararla güncellenir; karar sayacı ("8/11 öneriyle aynı").
+- **Kabul:** Chinook'ta 1–3. adımlar uçtan uca yapılabiliyor; kullanıcı kararları ontolojiyi ve graph'ı değiştiriyor; Application testleri karar akışını kapsıyor.
+
+### M3 — LLM önerileri ve Auto mode
+- `ILlmClient` (`IChatClient` üstünde), sağlayıcı ayarları `appsettings` + ortam değişkeni; BYO key desteği (yalnızca istek süresince bellekte).
+- Tablo tablo, FK sırasıyla ilerleyen öneri üretimi; JSON şema ile structured output; her öneri `evidence`, `confidence`, `rationale` taşır.
+- Doğrula + onar döngüsü: öneri modele uygulanır, yapısal kontrol başarısızsa en fazla 2 tur geri gönderilir.
+- Deterministik ve LLM önerilerini birleştiren `ISuggestionEngine` (çakışmada ikisini de göster).
+- "LLM'e gönderilecekler" önizlemesi + "schema-only" modu (örnek değer gönderme).
+- Auto mode: tüm önerileri kabul ederek akışı tek tıkla tamamlar.
+- `tools/SampleBuilder`: aero DB seed (≈10 tablo, şifreli kolon adları `FLT_NO`, `DEP_STN`, `ACT_REG`, FK tanımı yok, gerçek havayolu adları, UI'da "Synthetic data" bandı) + örneklerin LLM çıktılarını `precomputed/` altına yazan komut.
+- **Kabul:** Aero DB'de şifreli kolonlar kanıtlı önerilerle anlamlı kavramlara dönüşüyor; precomputed çıktılarla örnekler LLM çağrısı yapmadan çalışıyor; LLM istemcisi testlerde fake ile değiştirilebiliyor.
+
+### M4 — Adım 4, mapping, reasoning ve SHACL
+- Adım 4: metrik tanımlama. Öneriler (ör. Chinook Revenue = `SUM(InvoiceLine.UnitPrice * InvoiceLine.Quantity)`) + kullanıcı onayı; metrik ifadesi SQL guard'dan geçirilerek doğrulanır.
+- `IMappingGenerator` (R2RML Turtle), `IShapeGenerator` (NOT NULL, UNIQUE, FK, profil aralıklarından SHACL).
+- `IMaterializer`: limit 200.000 üçlü (aşılırsa kullanıcıya bildir).
+- `IReasoner`: kurallar `rdfs:subClassOf`, `rdfs:domain`, `rdfs:range`, `owl:inverseOf`, `owl:TransitiveProperty`, `owl:SymmetricProperty`, `owl:hasValue` ile tanımlı sınıflar. Sabit noktaya kadar çalışır; çıkarımlar ayrı named graph'ta, kural + öncüllerle.
+- `IShaclValidator` → kalite paneli (ihlal + ilgili satırlar).
+- UI: çıkarılan kenarlar kesik çizgi; tıklayınca "Why?" paneli; pipeline zaman çizelgesinde aşama artefaktları (Turtle, R2RML, SHACL raporu) görüntülenebilir.
+- **Kabul:** Chinook'ta `reportsTo` transitive işaretlenince dolaylı raporlama zinciri çıkarılıyor ve "Why?" açıklaması doğru kuralı gösteriyor; Northwind için SHACL raporu üretiliyor; R2RML/SHACL snapshot testleri sabit.
+
+### M5 — Adım 5–6: sorgulama, ablation, Break it
+- Kavram bağlama (LLM + etiket/eşanlamlı listesi), yol planlama (ontoloji grafiğinde en kısa yollar, deterministik), NL→SQL (promptta yalnızca ilgili kavramlar, mapping'ler, metrikler ve yollar).
+- `ISqlGuardedExecutor`: ayrı read-only bağlantı, authorizer, 2 sn zaman aşımı, 500 satır, en fazla 2 onarım turu.
+- Kapsam kontrolü: ontoloji soruyu kapsamıyorsa SQL üretme, eksik kavramı söyle.
+- Ablation: aynı soru yalnızca DDL ile; iki SQL diff + iki sonuç; `questions.json`'daki altın SQL ile doğruluk işareti.
+- Break it: kullanıcı bir metriği/ilişkiyi bilerek değiştirir, aynı soru yeniden çalışır, fark vurgulanır.
+- UI: sorgu izi animasyonu (sorudaki kavramlar → graph'ta yol → SQL → sonuç).
+- `questions.json` her örnek için 5–8 soru + altın SQL; bunlar aynı zamanda entegrasyon testi.
+- **Kabul:** Üç örnekte ablation ölçüm tablosu üretiliyor (ontolojili/ontolojisiz doğruluk); en az iki örnekte ölçülebilir fark var — yoksa dur ve raporla.
+
+### M6 — Build yolu, export, güvenlik, yayın
+- Kullanıcı SQLite yükleme (Build yolu) — aynı rehberli akış, walkthrough açıklamaları yerine yalnızca öneri gerekçeleri.
+- Export: Turtle, RDF/XML (OWL), JSON-LD, R2RML, SHACL; base IRI seçimi; provenance annotation'larını dahil et/etme.
+- Güvenlik sertleştirme: rate limiter, IP başına günlük LLM kotası (BYO key yoksa), container non-root + read-only filesystem (session klasörü hariç), loglarda key/veri yok.
+- README (EN), mimari doküman, katkı rehberi, Apache-2.0 lisansı.
+- Railway deploy.
+- **Kabul:** Public demo URL'inde Explore ve Build yolları çalışıyor; export dosyaları başka bir araçta (ör. Protégé) açılabiliyor.
+
+---
+
+## 7. API taslağı
+
+| Method | Path | Açıklama |
+|--------|------|----------|
+| GET | `/api/samples` | Örnek veritabanları |
+| POST | `/api/sessions` | `{ sampleId }` veya multipart SQLite → session |
+| GET | `/api/sessions/{id}/events` | SSE pipeline olayları |
+| GET | `/api/sessions/{id}/schema` | Şema + profil |
+| GET | `/api/sessions/{id}/ontology` | OntologyModel (graph için JSON) |
+| GET | `/api/sessions/{id}/steps/{step}` | Adım öğeleri |
+| POST | `/api/sessions/{id}/steps/{step}/decisions` | Karar gönder |
+| GET | `/api/sessions/{id}/steps/{step}/suggestions/{targetId}` | Öneriyi göster |
+| POST | `/api/sessions/{id}/auto` | Auto mode |
+| GET | `/api/sessions/{id}/inferences/{tripleId}/why` | Çıkarım açıklaması |
+| GET | `/api/sessions/{id}/quality` | SHACL raporu |
+| POST | `/api/sessions/{id}/query` | `{ question, ablation }` → QueryTrace |
+| GET | `/api/sessions/{id}/export?format=ttl` | Export |
+
+---
+
+## 8. Güvenlik kontrol listesi
+
+- [ ] Yüklenen dosya read-only + immutable açılır, integrity check yapılır.
+- [ ] Boyut, tablo, satır, üçlü limitleri.
+- [ ] SQL yalnızca authorizer + timeout + row limit ile çalışır.
+- [ ] Session'lar arası paylaşılan veri yok; 24 saat TTL.
+- [ ] BYO key loglanmaz, diske yazılmaz.
+- [ ] Prompt'ta veri blokları etiketli; LLM çıktısı yalnızca şema doğrulamasından geçerse kabul.
+- [ ] Rate limiting ve kota.
+
+---
+
+## 9. Tanım: bitti (her milestone için)
+
+- Kabul kriterleri sağlandı.
+- Testler yeşil, analyzer uyarısı yok.
+- Yeni public API'ler XML doc ile belgelendi.
+- Milestone özeti: ne yapıldı, ne ertelendi, hangi açık karara hangi varsayılan uygulandı.
+
+---
+
+## 10. Açık kararlar (varsayılanlarla)
+
+| Karar | Varsayılan |
+|-------|------------|
+| Hedef kitle / UI dili | İngilizce UI, Türkçe resource sonradan |
+| Varsayılan LLM sağlayıcısı | OpenAI uyumlu endpoint, model ayardan; local dev için Ollama |
+| Enum tablolar | OWL alt sınıf yerine SKOS concept scheme |
+| Materyalizasyon limiti | 200.000 üçlü |
+| Base IRI / domain | `https://example.org/ontology-playground/` (kişisel .dev domain netleşince değişecek) |
+| Proje adı | "Ontology Playground" — M6 öncesi çakışma taraması |

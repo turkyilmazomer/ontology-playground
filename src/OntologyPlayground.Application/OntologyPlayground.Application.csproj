@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>OntologyPlayground.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OntologyPlayground.Domain\OntologyPlayground.Domain.csproj" />
+  </ItemGroup>
+</Project>
