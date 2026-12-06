@@ -1,4 +1,6 @@
 using OntologyPlayground.Domain.Guided;
+using OntologyPlayground.Domain.Mapping;
+using OntologyPlayground.Domain.Metrics;
 using OntologyPlayground.Domain.Naming;
 using OntologyPlayground.Domain.Schema;
 
@@ -8,7 +10,8 @@ namespace OntologyPlayground.Domain.Ontology;
 /// Builds the ontology from the schema and the user's guided decisions. Without decisions the result is the
 /// direct mapping (every table a class, every column a data property, every foreign key an object property).
 /// Decisions change roles (link tables become many-to-many relationships, enumerations become concept schemes),
-/// labels, and relationship names, directions and characteristics. Class IRIs stay derived from table names.
+/// labels, and relationship names, directions and characteristics; step 4 adds certified metrics, and a relationship
+/// to a small enumeration can define one class per value. Class IRIs stay derived from table names.
 /// </summary>
 public static class OntologyBuilder
 {
@@ -18,8 +21,13 @@ public static class OntologyBuilder
     /// <param name="schema">The schema with declared and inferred foreign keys.</param>
     /// <param name="state">Guided decisions, or <see langword="null"/> for the plain direct mapping.</param>
     /// <param name="baseIri">Namespace IRI ending with <c>/</c> or <c>#</c>.</param>
+    /// <param name="enumerationMembers">Rows of enumeration tables, by table, for relationships that define value classes.</param>
     /// <returns>The ontology.</returns>
-    public static OntologyModel Build(SchemaModel schema, GuidedSessionState? state, string baseIri)
+    public static OntologyModel Build(
+        SchemaModel schema,
+        GuidedSessionState? state,
+        string baseIri,
+        IReadOnlyDictionary<string, IReadOnlyList<EnumerationMember>>? enumerationMembers = null)
     {
         if (!baseIri.EndsWith('/') && !baseIri.EndsWith('#'))
         {
@@ -52,7 +60,84 @@ public static class OntologyBuilder
             relationships.Add(item);
         }
 
-        return new OntologyModel(baseIri, classes, relationships.Properties, dataProperties, []);
+        var metrics = BuildMetrics(schema, guided, minter, classIds, dataProperties);
+        var valueClasses = BuildValueClasses(schema, guided, baseIri, new Built(minter, classIds, classes, relationships.Properties), enumerationMembers);
+        return new OntologyModel(baseIri, classes, relationships.Properties, dataProperties, metrics, valueClasses);
+    }
+
+    private static List<OntMetric> BuildMetrics(
+        SchemaModel schema,
+        GuidedSessionState state,
+        IriMinter minter,
+        Dictionary<string, string> classIds,
+        List<OntDataProperty> dataProperties)
+    {
+        var metrics = new List<OntMetric>();
+        foreach (var decision in state.Decisions.Where(decision => decision.Step == GuidedStepKind.DefineMetrics && decision.Value.Metric is not null))
+        {
+            var metric = decision.Value.Metric!;
+            var (query, _) = MetricQueryBuilder.Build(schema, state, metric.Grain, metric.Expression);
+            var uses = (query?.Columns ?? [])
+                .Select(column => dataProperties.FirstOrDefault(property =>
+                    string.Equals(property.SourceTable, column.Table, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(property.SourceColumn, column.Column, StringComparison.OrdinalIgnoreCase))?.Id)
+                .OfType<string>()
+                .ToList();
+            metrics.Add(new OntMetric(
+                minter.ForMetric(decision.TargetId),
+                metric.Label,
+                metric.Description ?? string.Empty,
+                metric.Expression,
+                uses,
+                decision.Provenance,
+                classIds.GetValueOrDefault(metric.Grain.Trim(), string.Empty),
+                metric.Format,
+                metric.Result));
+        }
+
+        return metrics;
+    }
+
+    /// <summary>One class per value for relationships whose decision asks for it (forward relationships to an enumeration).</summary>
+    private static List<OntValueClass> BuildValueClasses(
+        SchemaModel schema,
+        GuidedSessionState state,
+        string baseIri,
+        Built built,
+        IReadOnlyDictionary<string, IReadOnlyList<EnumerationMember>>? enumerationMembers)
+    {
+        var (minter, classIds, classes, properties) = built;
+        var result = new List<OntValueClass>();
+        if (enumerationMembers is null)
+        {
+            return result;
+        }
+
+        var dataNamespace = DataIris.DataNamespace(baseIri);
+        foreach (var foreignKey in schema.ForeignKeys.OrderBy(foreignKey => foreignKey.Id, StringComparer.Ordinal))
+        {
+            var decision = state.Find(GuidedStepKind.DefineRelationships, GuidedItemCatalog.ForeignKeyTarget(foreignKey));
+            var property = properties.FirstOrDefault(candidate => candidate.Source == ObjectPropertySource.ForeignKey && candidate.SourceForeignKeyId == foreignKey.Id);
+            if (decision?.Value.Relationship is not { DefineValueClasses: true, Direction: RelationshipDirection.Forward }
+                || property is null
+                || state.RoleOf(foreignKey.ToTable) != TableRole.Enumeration
+                || !enumerationMembers.TryGetValue(foreignKey.ToTable, out var members)
+                || !classIds.TryGetValue(foreignKey.ToTable, out var enumerationClass))
+            {
+                continue;
+            }
+
+            var baseLabel = classes.First(ontClass => ontClass.Id == property.DomainClassId).Label;
+            result.AddRange(members.Select(member => new OntValueClass(
+                minter.ForClass(ValueClassName(baseLabel, member.Label)),
+                $"{baseLabel} ({member.Label})",
+                property.DomainClassId,
+                property.Id,
+                DataIris.Individual(dataNamespace, enumerationClass, [member.Key]),
+                decision.Provenance)));
+        }
+
+        return result;
     }
 
     private static OntClass BuildClass(TableInfo table, string classId, GuidedSessionState state)
@@ -77,6 +162,17 @@ public static class OntologyBuilder
 
     private static string DescribeType(ColumnInfo column) =>
         column.DeclaredType.Length == 0 ? "no declared type" : column.DeclaredType;
+
+    /// <summary>
+    /// The local name of a value class: the concept label and the value label in PascalCase ("Aircraft" and
+    /// "In maintenance" give <c>AircraftInMaintenance</c>); the readable label keeps "Aircraft (In maintenance)".
+    /// </summary>
+    private static string ValueClassName(string conceptLabel, string valueLabel) =>
+        string.Concat(Guided.Rules.NamingRules.SplitWords($"{conceptLabel} {valueLabel}")
+            .Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
+
+    /// <summary>What the classes and relationships steps produced, for the value classes.</summary>
+    private sealed record Built(IriMinter Minter, Dictionary<string, string> ClassIds, List<OntClass> Classes, List<OntObjectProperty> Properties);
 
     /// <summary>Accumulates object properties for foreign keys and link tables.</summary>
     private sealed class RelationshipBuilder(IriMinter minter, Dictionary<string, string> classIds, GuidedSessionState state)

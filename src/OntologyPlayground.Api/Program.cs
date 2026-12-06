@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using OntologyPlayground.Api.Endpoints;
 using OntologyPlayground.Application;
 using OntologyPlayground.Application.Pipeline;
+using OntologyPlayground.Application.KnowledgeGraph;
 using OntologyPlayground.Application.Suggestions;
 using OntologyPlayground.Domain.Guided;
 using OntologyPlayground.Infrastructure;
@@ -37,7 +38,13 @@ var stepPolicies = policySection.GetSection("Steps").GetChildren()
     .Where(child => Enum.TryParse<GuidedStepKind>(child.Key, out _) && Enum.TryParse<StepPolicy>(child.Value, out _))
     .ToDictionary(child => Enum.Parse<GuidedStepKind>(child.Key), child => Enum.Parse<StepPolicy>(child.Value!));
 var threshold = policySection.GetValue("ConfidenceThreshold", SuggestionPolicySettings.DefaultThreshold);
-builder.Services.AddApplication(new PipelineSettings(baseIri), new SuggestionPolicySettings(threshold, stepPolicies));
+var knowledgeGraph = new KnowledgeGraphSettings(
+    builder.Configuration.GetValue("KnowledgeGraph:MaxTriples", KnowledgeGraphSettings.DefaultMaxTriples),
+    TimeSpan.FromSeconds(builder.Configuration.GetValue("KnowledgeGraph:QueryTimeoutSeconds", KnowledgeGraphSettings.DefaultQueryTimeoutSeconds)));
+var guard = new SqlGuardSettings(
+    TimeSpan.FromSeconds(builder.Configuration.GetValue("SqlGuard:TimeoutSeconds", SqlGuardSettings.DefaultTimeoutSeconds)),
+    builder.Configuration.GetValue("SqlGuard:MaxRows", SqlGuardSettings.DefaultMaxRows));
+builder.Services.AddApplication(new PipelineSettings(baseIri), new SuggestionPolicySettings(threshold, stepPolicies), knowledgeGraph, guard);
 builder.Services.AddInfrastructure();
 builder.Services.AddSemantics();
 
@@ -53,6 +60,7 @@ app.MapSampleEndpoints();
 app.MapSessionEndpoints();
 app.MapGuidedEndpoints();
 app.MapLlmEndpoints();
+app.MapKnowledgeGraphEndpoints();
 app.MapApiFallback();
 app.MapFallbackToFile("index.html");
 

@@ -1,0 +1,10 @@
+# rdfs:subPropertyOf is transitive: (p subPropertyOf q), (q subPropertyOf r) => (p subPropertyOf r)
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+SELECT ?p ?q ?r WHERE {
+  ?p rdfs:subPropertyOf ?q .
+  ?q rdfs:subPropertyOf ?r .
+  FILTER (?p != ?q && ?q != ?r && ?p != ?r)
+  FILTER NOT EXISTS { ?p rdfs:subPropertyOf ?r }
+}

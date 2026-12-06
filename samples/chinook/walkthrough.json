@@ -358,6 +358,69 @@
           ]
         }
       ]
+    },
+    {
+      "step": "DefineMetrics",
+      "intro": "A metric is a business number with one agreed definition. \"Revenue\" means different things to different people until someone writes it down: which table, which columns, which rows. Define each metric here; the expression runs read-only against the database, so you see the number before you certify it.",
+      "items": [
+        {
+          "target": "revenue",
+          "expected": {
+            "label": "Revenue",
+            "grain": "InvoiceLine",
+            "expression": "SUM(InvoiceLine.UnitPrice * InvoiceLine.Quantity)",
+            "format": "Currency",
+            "description": "Money earned from track sales."
+          },
+          "explanation": "Revenue is the sum of price times quantity over invoice lines. SUM(Invoice.Total) gives the same 2,328.60 here, but it cannot be split by track, album, genre or artist, because a total belongs to the whole invoice. Define the metric at the finest grain, so every later question can slice it.",
+          "alternatives": [
+            {
+              "label": "Revenue from invoice totals",
+              "grain": "Invoice",
+              "expression": "SUM(Invoice.Total)",
+              "format": "Currency"
+            }
+          ]
+        },
+        {
+          "target": "units-sold",
+          "expected": {
+            "label": "Tracks Sold",
+            "grain": "InvoiceLine",
+            "expression": "SUM(InvoiceLine.Quantity)",
+            "format": "Number",
+            "description": "Number of tracks sold."
+          },
+          "explanation": "Every line in Chinook has quantity 1, so COUNT(*) gives the same 2,240. SUM(Quantity) stays correct the day a line sells more than one, which is the point of a certified definition.",
+          "alternatives": [
+            {
+              "label": "Invoice lines",
+              "grain": "InvoiceLine",
+              "expression": "COUNT(*)",
+              "format": "Number"
+            }
+          ]
+        },
+        {
+          "target": "average-order-value",
+          "expected": {
+            "label": "Average Invoice Value",
+            "grain": "InvoiceLine",
+            "expression": "SUM(InvoiceLine.UnitPrice * InvoiceLine.Quantity) / COUNT(DISTINCT InvoiceLine.InvoiceId)",
+            "format": "Currency",
+            "description": "Average revenue per invoice."
+          },
+          "explanation": "The denominator is invoices, not lines. AVG over invoice lines is 1.04, the average price of a track. An invoice holds about five tracks, so the average invoice is 5.65.",
+          "alternatives": [
+            {
+              "label": "Average line value",
+              "grain": "InvoiceLine",
+              "expression": "AVG(InvoiceLine.UnitPrice * InvoiceLine.Quantity)",
+              "format": "Currency"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

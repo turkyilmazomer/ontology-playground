@@ -137,6 +137,19 @@ public sealed record RelationshipFacts(
     bool TargetIsEnumeration,
     bool Inferred);
 
+/// <summary>A table the metric editor offers.</summary>
+/// <param name="Name">Table name.</param>
+/// <param name="Label">Concept label from step 2.</param>
+/// <param name="Columns">Column names.</param>
+public sealed record MetricTable(string Name, string Label, IReadOnlyList<string> Columns);
+
+/// <summary>What a metric card shows before the answer.</summary>
+/// <param name="Custom">The user added this metric (not scored).</param>
+/// <param name="Template">The rule's definition to confirm or edit (Build path); null in Explore.</param>
+/// <param name="Choices">Definitions to choose from (Explore: the walkthrough's answer and its alternatives, values hidden).</param>
+/// <param name="Tables">Tables and columns the editor offers.</param>
+public sealed record MetricFacts(bool Custom, MetricValue? Template, IReadOnlyList<MetricValue> Choices, IReadOnlyList<MetricTable> Tables);
+
 /// <summary>One item of a step.</summary>
 /// <param name="TargetId">Item identifier.</param>
 /// <param name="Kind">Item kind.</param>
@@ -146,6 +159,7 @@ public sealed record RelationshipFacts(
 /// <param name="Answer">Current answer, if any.</param>
 /// <param name="FirstAnswerMatched">Whether the scored first answer matched (null when not scored).</param>
 /// <param name="Reveal">Suggestion and notes; only present once the item is answered or skipped.</param>
+/// <param name="Metric">Metric facts (step 4).</param>
 public sealed record StepItemView(
     string TargetId,
     GuidedItemKind Kind,
@@ -154,7 +168,8 @@ public sealed record StepItemView(
     RelationshipFacts? Relationship,
     DecisionValue? Answer,
     bool? FirstAnswerMatched,
-    ItemReveal? Reveal);
+    ItemReveal? Reveal,
+    MetricFacts? Metric = null);
 
 /// <summary>A step with its items.</summary>
 /// <param name="Step">The step.</param>

@@ -36,7 +36,13 @@ public static class DependencyInjection
         services.AddSingleton<PipelineQueue>();
         services.AddSingleton<IPipelineScheduler>(provider => provider.GetRequiredService<PipelineQueue>());
 
+        services.AddSingleton<ISqlGuardedExecutor, SqliteGuardedExecutor>();
+        services.AddSingleton<IMaterializer, SqliteMaterializer>();
+        services.AddSingleton<KnowledgeGraphQueue>();
+        services.AddSingleton<IKnowledgeGraphScheduler>(provider => provider.GetRequiredService<KnowledgeGraphQueue>());
+
         services.AddHostedService<PipelineRunner>();
+        services.AddHostedService<KnowledgeGraphRunner>();
         services.AddSingleton<SessionCleanupService>();
         services.AddHostedService(provider => provider.GetRequiredService<SessionCleanupService>());
         return services;

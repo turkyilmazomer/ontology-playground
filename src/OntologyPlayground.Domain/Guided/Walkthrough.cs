@@ -5,7 +5,8 @@ namespace OntologyPlayground.Domain.Guided;
 /// <summary>Curated answers and explanations for a sample database (the Explore path).</summary>
 /// <param name="Database">Sample identifier.</param>
 /// <param name="Steps">Steps with their items.</param>
-public sealed record Walkthrough(string Database, IReadOnlyList<WalkthroughStep> Steps)
+/// <param name="QualityNotes">Notes the quality panel shows next to findings on a column.</param>
+public sealed record Walkthrough(string Database, IReadOnlyList<WalkthroughStep> Steps, IReadOnlyList<QualityNote>? QualityNotes = null)
 {
     /// <summary>Finds a step.</summary>
     /// <param name="step">The step.</param>
@@ -31,7 +32,18 @@ public sealed record WalkthroughStep(GuidedStepKind Step, string Intro, IReadOnl
 /// <param name="Expected">The expected answer.</param>
 /// <param name="Explanation">Why.</param>
 /// <param name="DependsOn">Earlier choices the explanation assumes.</param>
-public sealed record WalkthroughItem(string TargetId, DecisionValue Expected, string Explanation, IReadOnlyList<WalkthroughAssumption> DependsOn);
+/// <param name="Alternatives">Tempting answers the explanation discusses, offered as choices next to the expected one (step 4).</param>
+public sealed record WalkthroughItem(
+    string TargetId,
+    DecisionValue Expected,
+    string Explanation,
+    IReadOnlyList<WalkthroughAssumption> DependsOn,
+    IReadOnlyList<DecisionValue>? Alternatives = null);
+
+/// <summary>A walkthrough note on a data quality finding.</summary>
+/// <param name="TargetId">The column (<c>Table.Column</c>).</param>
+/// <param name="Explanation">What the finding means in this database.</param>
+public sealed record QualityNote(string TargetId, string Explanation);
 
 /// <summary>An earlier choice an explanation assumes: a table role (step 1) or a concept label (step 2).</summary>
 /// <param name="Step">The earlier step.</param>

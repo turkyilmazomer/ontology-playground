@@ -10,9 +10,9 @@ namespace OntologyPlayground.Api.IntegrationTests;
 /// <summary>Drives the guided API for one session.</summary>
 internal sealed class GuidedClient(HttpClient client, string sessionId)
 {
-    public static readonly string[] Steps = ["classifyTables", "nameConcepts", "defineRelationships"];
+    public static readonly string[] Steps = ["classifyTables", "nameConcepts", "defineRelationships", "defineMetrics"];
 
-    private static readonly string[] AnswerMembers = ["role", "name", "relationship"];
+    private static readonly string[] AnswerMembers = ["role", "name", "relationship", "metric"];
 
     public string SessionId { get; } = sessionId;
 
@@ -95,6 +95,7 @@ internal sealed class GuidedClient(HttpClient client, string sessionId)
     {
         0 => "\"concept\"",
         1 => $$"""{"label":"{{item.GetProperty("targetId").GetString()}}","description":null,"synonyms":[]}""",
-        _ => """{"name":"relatesTo","direction":"forward","characteristics":[],"inferChain":false,"inverse":null}""",
+        2 => """{"name":"relatesTo","direction":"forward","characteristics":[],"inferChain":false,"inverse":null}""",
+        _ => $$"""{"label":"Rows","grain":"{{item.GetProperty("metric").GetProperty("tables")[0].GetProperty("name").GetString()}}","expression":"COUNT(*)","format":"number"}""",
     };
 }

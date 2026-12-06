@@ -84,6 +84,12 @@ internal sealed class FileSessionStore(IOptions<SessionStorageOptions> options, 
         File.Move(temporary, path, overwrite: true);
     }
 
+    public async Task<string?> ReadTextArtifactAsync(SessionId sessionId, SessionArtifact artifact, CancellationToken cancellationToken)
+    {
+        var path = ArtifactPath(sessionId, artifact);
+        return File.Exists(path) ? await File.ReadAllTextAsync(path, cancellationToken) : null;
+    }
+
     public async Task<IReadOnlyList<SessionId>> DeleteCreatedBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken)
     {
         if (!Directory.Exists(_root))
@@ -111,24 +117,32 @@ internal sealed class FileSessionStore(IOptions<SessionStorageOptions> options, 
         return deleted;
     }
 
+    private static readonly Dictionary<SessionArtifact, string> ArtifactFileNames = new()
+    {
+        [SessionArtifact.Schema] = "schema.json",
+        [SessionArtifact.Profiles] = "profiles.json",
+        [SessionArtifact.Ontology] = "ontology.json",
+        [SessionArtifact.OntologyTurtle] = "ontology.ttl",
+        [SessionArtifact.Guided] = "guided.json",
+        [SessionArtifact.Suggestions] = "suggestions.json",
+        [SessionArtifact.MetricValues] = "metric-values.json",
+        [SessionArtifact.KnowledgeGraph] = "knowledge-graph.json",
+        [SessionArtifact.Mapping] = "mapping.ttl",
+        [SessionArtifact.Shapes] = "shapes.ttl",
+        [SessionArtifact.Inferences] = "inferences.json",
+        [SessionArtifact.Quality] = "quality.json",
+        [SessionArtifact.QualityTurtle] = "quality-report.ttl",
+        [SessionArtifact.Instances] = "instances.json",
+    };
+
     public void Dispose() => _metadataLock.Dispose();
 
     private string FolderOf(SessionId sessionId) => Path.Combine(_root, sessionId.Value);
 
-    private string ArtifactPath(SessionId sessionId, SessionArtifact artifact)
-    {
-        var fileName = artifact switch
-        {
-            SessionArtifact.Schema => "schema.json",
-            SessionArtifact.Profiles => "profiles.json",
-            SessionArtifact.Ontology => "ontology.json",
-            SessionArtifact.OntologyTurtle => "ontology.ttl",
-            SessionArtifact.Guided => "guided.json",
-            SessionArtifact.Suggestions => "suggestions.json",
-            _ => throw new ArgumentOutOfRangeException(nameof(artifact), artifact, "Unknown artifact."),
-        };
-        return Path.Combine(FolderOf(sessionId), ArtifactsFolderName, fileName);
-    }
+    private string ArtifactPath(SessionId sessionId, SessionArtifact artifact) =>
+        ArtifactFileNames.TryGetValue(artifact, out var fileName)
+            ? Path.Combine(FolderOf(sessionId), ArtifactsFolderName, fileName)
+            : throw new ArgumentOutOfRangeException(nameof(artifact), artifact, "Unknown artifact.");
 
     private bool IsExpired(SessionRecord record) => record.CreatedAt + _timeToLive < timeProvider.GetUtcNow();
 

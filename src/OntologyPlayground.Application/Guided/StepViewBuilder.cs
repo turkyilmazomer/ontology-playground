@@ -1,4 +1,5 @@
 using OntologyPlayground.Application.Suggestions;
+using OntologyPlayground.Domain;
 using OntologyPlayground.Domain.Guided;
 using OntologyPlayground.Domain.Guided.Rules;
 using OntologyPlayground.Domain.Ontology;
@@ -26,16 +27,16 @@ internal sealed class StepViewBuilder(SuggestionMerger suggestions)
 
     public StepView BuildStep(GuidedContext context, GuidedStepKind step)
     {
-        var items = GuidedItemCatalog.ItemsFor(step, context.Schema.Schema, context.State)
-            .Select(item => BuildItem(context, step, item))
-            .ToList();
+        var catalog = GuidedItemCatalog.ItemsFor(step, context.Schema.Schema, context.State);
+        var items = catalog.Select(item => BuildItem(context, step, item)).ToList();
+        var scored = items.Where((_, index) => !catalog[index].IsCustomMetric).ToList();
         var counter = new StepCounter(
             context.Walkthrough is null ? CounterBasis.Suggestion : CounterBasis.Walkthrough,
-            items.Count(item => item.FirstAnswerMatched == true),
-            items.Count(item => item.FirstAnswerMatched is not null),
-            items.Count(item => item.Status == ItemStatus.Skipped),
-            items.Count(item => item.Status != ItemStatus.Pending),
-            items.Count);
+            scored.Count(item => item.FirstAnswerMatched == true),
+            scored.Count(item => item.FirstAnswerMatched is not null),
+            scored.Count(item => item.Status == ItemStatus.Skipped),
+            scored.Count(item => item.Status != ItemStatus.Pending),
+            scored.Count);
         return new StepView(step, StatusOf(context.State, step), context.Walkthrough?.StepOf(step)?.Intro, counter, items);
     }
 
@@ -44,33 +45,70 @@ internal sealed class StepViewBuilder(SuggestionMerger suggestions)
         var schema = context.Schema.Schema;
         var state = context.State;
         var decision = state.Find(step, item.TargetId);
-        var table = item.Kind == GuidedItemKind.ForeignKey ? null : TableFactsOf(schema, state, item.Table!);
+        var table = item.Kind is GuidedItemKind.ForeignKey or GuidedItemKind.Metric ? null : TableFactsOf(schema, state, item.Table!);
         var relationship = step == GuidedStepKind.DefineRelationships ? RelationshipFactsOf(state, item) : null;
+        var metric = item.Kind == GuidedItemKind.Metric ? MetricFactsOf(context, item) : null;
         if (decision is null)
         {
-            return new StepItemView(item.TargetId, item.Kind, ItemStatus.Pending, table, relationship, null, null, null);
+            return new StepItemView(item.TargetId, item.Kind, ItemStatus.Pending, table, relationship, null, null, null, metric);
         }
 
-        var (reveal, firstMatched) = Reveal(context, step, item, decision);
+        var (reveal, firstMatched) = item.IsCustomMetric ? CustomReveal(step, decision) : Reveal(context, step, item, decision);
         var status = decision.Skipped ? ItemStatus.Skipped : ItemStatus.Decided;
-        return new StepItemView(item.TargetId, item.Kind, status, table, relationship, decision.Value, firstMatched, reveal);
+        return new StepItemView(item.TargetId, item.Kind, status, table, relationship, decision.Value, firstMatched, reveal, metric);
     }
 
     private (ItemReveal Reveal, bool? FirstMatched) Reveal(GuidedContext context, GuidedStepKind step, GuidedItem item, Decision decision)
     {
         var pair = suggestions.Suggest(step, item, context.Schema.Schema, context.State, context.Llm);
-        var walkthroughItem = context.Walkthrough?.Find(step, item.TargetId);
+        var rule = pair.Rule with { ProposedValue = context.WithMetricValue(pair.Rule.ProposedValue) };
+        var applied = pair.AppliedSource == SuggestionSource.Llm ? pair.Applied : rule;
+        var walkthroughItem = context.Walkthrough?.Find(step, item.TargetId) is { } found
+            ? found with { Expected = context.WithMetricValue(found.Expected) }
+            : null;
         var reveal = new ItemReveal(
-            pair.Rule,
-            DecisionMatcher.Match(step, decision.Value, pair.Rule.ProposedValue),
+            rule,
+            DecisionMatcher.Match(step, decision.Value, rule.ProposedValue),
             context.Walkthrough is null ? null : NoteOf(step, decision, walkthroughItem, context.State),
             WarningsOf(context.Schema.Schema, step, item, decision),
             pair.Llm,
             pair.Llm is null ? null : DecisionMatcher.Match(step, decision.Value, pair.Llm.ProposedValue),
             pair.AppliedSource);
-        var expected = context.Walkthrough is null ? pair.Applied.ProposedValue : walkthroughItem?.Expected;
+        var expected = context.Walkthrough is null ? applied.ProposedValue : walkthroughItem?.Expected;
         bool? firstMatched = decision.Skipped || expected is null ? null : DecisionMatcher.Match(step, decision.FirstValue, expected).IsMatch;
         return (reveal, firstMatched);
+    }
+
+    /// <summary>A metric the user added has no suggestion and is not scored; the card shows the answer only.</summary>
+    private static (ItemReveal Reveal, bool? FirstMatched) CustomReveal(GuidedStepKind step, Decision decision)
+    {
+        var own = new Suggestion(
+            $"{step}:{decision.TargetId}",
+            step,
+            decision.TargetId,
+            decision.Value,
+            new Provenance(ProvenanceKind.Suggested, null, [new Evidence(DeterministicSuggestionEngine.CustomRule, "Added by the user.")], null));
+        return (new ItemReveal(own, DecisionMatcher.Match(step, decision.Value, decision.Value), null, []), null);
+    }
+
+    private static MetricFacts MetricFactsOf(GuidedContext context, GuidedItem item)
+    {
+        var walkthroughItem = context.Walkthrough?.Find(GuidedStepKind.DefineMetrics, item.TargetId);
+        var choices = walkthroughItem is null
+            ? []
+            : (walkthroughItem.Alternatives ?? []).Prepend(walkthroughItem.Expected)
+                .Select(choice => choice.Metric)
+                .OfType<MetricValue>()
+                .Select(choice => choice with { Result = null })
+                .OrderBy(choice => choice.Expression, StringComparer.Ordinal)
+                .ToList();
+        var template = context.Walkthrough is null ? item.Metric?.Proposal : null;
+        var tables = context.Schema.Schema.Tables
+            .Where(table => context.State.RoleOf(table.Name) != TableRole.LinkTable)
+            .OrderBy(table => table.Name, StringComparer.Ordinal)
+            .Select(table => new MetricTable(table.Name, LabelOf(context.State, table.Name), [.. table.Columns.Select(column => column.Name)]))
+            .ToList();
+        return new MetricFacts(item.IsCustomMetric, template, choices, tables);
     }
 
     private static WalkthroughNote NoteOf(GuidedStepKind step, Decision decision, WalkthroughItem? item, GuidedSessionState state)

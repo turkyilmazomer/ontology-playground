@@ -1,4 +1,5 @@
 using OntologyPlayground.Domain.Ontology;
+using OntologyPlayground.Domain.Guided.Rules;
 using OntologyPlayground.Domain.Schema;
 
 namespace OntologyPlayground.Domain.Guided;
@@ -21,6 +22,7 @@ public static class GuidedItemCatalog
         GuidedStepKind.ClassifyTables => [.. OrderedTables(schema).Select(TableItem)],
         GuidedStepKind.NameConcepts => [.. OrderedTables(schema).Where(table => state.RoleOf(table.Name) != TableRole.LinkTable).Select(TableItem)],
         GuidedStepKind.DefineRelationships => RelationshipItems(schema, state),
+        GuidedStepKind.DefineMetrics => MetricItems(schema, state),
         _ => [],
     };
 
@@ -61,6 +63,17 @@ public static class GuidedItemCatalog
             .Select(link => new GuidedItem(link.Table.Name, GuidedItemKind.LinkTable, link.Table, null, link.Keys));
 
         return [.. foreignKeyItems.Concat(linkItems).OrderBy(item => item.TargetId, StringComparer.Ordinal)];
+    }
+
+    /// <summary>Rule candidates first, then the metrics the user added, in the order they were added.</summary>
+    private static List<GuidedItem> MetricItems(SchemaModel schema, GuidedSessionState state)
+    {
+        var candidates = MetricRules.Candidates(schema, state)
+            .Select(candidate => new GuidedItem(candidate.Id, GuidedItemKind.Metric, schema.FindTable(candidate.Proposal.Grain), null, [], candidate));
+        var custom = state.Decisions
+            .Where(decision => decision.Step == GuidedStepKind.DefineMetrics && decision.TargetId.StartsWith(MetricRules.CustomPrefix, StringComparison.Ordinal))
+            .Select(decision => new GuidedItem(decision.TargetId, GuidedItemKind.Metric, schema.FindTable(decision.Value.Metric?.Grain ?? string.Empty), null, []));
+        return [.. candidates, .. custom];
     }
 
     private static IEnumerable<TableInfo> OrderedTables(SchemaModel schema) =>

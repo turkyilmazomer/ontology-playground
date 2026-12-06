@@ -147,7 +147,7 @@ internal static class EvaluationRunner
     private static Dictionary<GuidedStepKind, StepPolicy> ChooseMixed(IReadOnlyList<SampleResult> results)
     {
         var choice = new Dictionary<GuidedStepKind, StepPolicy>();
-        foreach (var step in GuidedSessionState.AvailableSteps)
+        foreach (var step in SuggestionEvaluator.Steps)
         {
             var scored = PolicyOrder
                 .Where(policy => results.Any(result => result.Policies.ContainsKey(policy)))
@@ -166,14 +166,14 @@ internal static class EvaluationRunner
         {
             columns.Add(("LLM-first", result.Policies[StepPolicy.LlmFirst]));
             columns.Add(("Rule-first", result.Policies[StepPolicy.RuleFirst]));
-            var steps = GuidedSessionState.AvailableSteps.ToDictionary(step => step, step => result.Policies[mixed[step]].Steps[step]);
+            var steps = SuggestionEvaluator.Steps.ToDictionary(step => step, step => result.Policies[mixed[step]].Steps[step]);
             columns.Add(("Mixed", new ColumnScore(steps, 0)));
         }
 
         text.AppendLine($"## {result.SampleId}").AppendLine();
         text.AppendLine("| Step | " + string.Join(" | ", columns.Select(column => column.Label)) + " |");
         text.AppendLine("|---|" + string.Concat(columns.Select(_ => "---:|")));
-        foreach (var step in GuidedSessionState.AvailableSteps)
+        foreach (var step in SuggestionEvaluator.Steps)
         {
             text.AppendLine($"| {StepName(step)} | " + string.Join(" | ", columns.Select(column => Cell(column.Score.Steps[step].Matched, column.Score.Steps[step].Total))) + " |");
         }
@@ -199,7 +199,7 @@ internal static class EvaluationRunner
             return;
         }
 
-        foreach (var step in GuidedSessionState.AvailableSteps)
+        foreach (var step in SuggestionEvaluator.Steps)
         {
             var matched = PolicyOrder.ToDictionary(policy => policy, policy => results.Sum(result => result.Policies.TryGetValue(policy, out var score) ? score.Steps[step].Matched : 0));
             var total = results.Sum(result => result.Policies.Count > 0 ? result.Policies[StepPolicy.RulesOnly].Steps[step].Total : 0);
@@ -210,7 +210,7 @@ internal static class EvaluationRunner
         text.AppendLine().AppendLine("The application applies this choice through `Suggestions:Steps` in `appsettings.json`:").AppendLine();
         text.AppendLine("```json");
         text.AppendLine("\"Suggestions\": { \"ConfidenceThreshold\": " + SuggestionPolicySettings.DefaultThreshold.ToString("0.0", CultureInfo.InvariantCulture) + ", \"Steps\": { "
-            + string.Join(", ", GuidedSessionState.AvailableSteps.Select(step => $"\"{step}\": \"{mixed[step]}\"")) + " } }");
+            + string.Join(", ", SuggestionEvaluator.Steps.Select(step => $"\"{step}\": \"{mixed[step]}\"")) + " } }");
         text.AppendLine("```").AppendLine();
     }
 

@@ -14,6 +14,18 @@ internal static class PlaygroundVocabulary
     public const string DomainScheme = Namespace + "domainScheme";
     public const string RangeScheme = Namespace + "rangeScheme";
 
+    public const string Metric = Namespace + "Metric";
+    public const string Expression = Namespace + "expression";
+    public const string Grain = Namespace + "grain";
+    public const string Format = Namespace + "format";
+    public const string Value = Namespace + "value";
+    public const string UsesProperty = Namespace + "usesProperty";
+    public const string ConstraintId = Namespace + "constraintId";
+    public const string ConstraintSource = Namespace + "constraintSource";
+    public const string InferredFromData = Namespace + "inferredFromData";
+
+    public static readonly string[] MetricProperties = [Expression, Grain, Format, Value, UsesProperty];
+
     public static readonly string[] AnnotationProperties = [SourceTable, SourceColumn, SourceForeignKey, Provenance, Confidence];
 
     /// <summary>Declared only when the ontology contains enumerations (keeps direct-mapping output unchanged).</summary>

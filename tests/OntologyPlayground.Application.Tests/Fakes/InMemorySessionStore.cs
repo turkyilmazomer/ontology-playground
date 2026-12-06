@@ -44,6 +44,9 @@ internal sealed class InMemorySessionStore : ISessionStore
         return Task.CompletedTask;
     }
 
+    public Task<string?> ReadTextArtifactAsync(SessionId sessionId, SessionArtifact artifact, CancellationToken cancellationToken) =>
+        Task.FromResult(_artifacts.GetValueOrDefault((sessionId, artifact)) as string);
+
     public Task<IReadOnlyList<SessionId>> DeleteCreatedBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SessionId>>([]);
 }

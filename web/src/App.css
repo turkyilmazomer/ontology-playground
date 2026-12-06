@@ -978,3 +978,218 @@ body {
   padding-left: 1.25rem;
   font-size: 0.85rem;
 }
+
+/* Step 4: metrics */
+.metric-code {
+  font-size: 0.8rem;
+  word-break: break-word;
+}
+
+.metric-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: var(--gap);
+}
+
+.chip {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+
+.chip:hover,
+.chip--active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.answer-form__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.metric-check {
+  margin-top: var(--gap);
+}
+
+.metric-check__value {
+  font-weight: 600;
+  color: var(--ok);
+}
+
+.metric-check__sql {
+  white-space: pre-wrap;
+  font-size: 0.75rem;
+  background: var(--bg);
+  padding: 8px;
+  border-radius: var(--radius);
+}
+
+.step-panel__add {
+  margin-bottom: var(--gap);
+}
+
+/* Knowledge graph and quality panel */
+.kg-panel {
+  margin-top: calc(var(--gap) * 2);
+  border-top: 1px solid var(--border);
+  padding-top: var(--gap);
+}
+
+.kg-panel__counts {
+  font-size: 0.85rem;
+}
+
+.kg-panel__artifacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.quality-list,
+.why-premises,
+.quality-finding__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.quality-finding {
+  border-left: 3px solid var(--border);
+  padding: 6px 0 6px 10px;
+  margin-bottom: 8px;
+}
+
+.quality-finding--violation {
+  border-left-color: var(--bad);
+}
+
+.quality-finding--warning {
+  border-left-color: var(--inferred);
+}
+
+.quality-finding__title {
+  margin: 0;
+}
+
+.quality-finding__note {
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.badge--violation {
+  background: var(--bad);
+  color: var(--surface);
+}
+
+.badge--warning {
+  background: var(--inferred);
+  color: var(--surface);
+}
+
+.badge--info {
+  background: var(--muted);
+  color: var(--surface);
+}
+
+/* Instances view and "Why?" */
+.graph-view-toggle {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+}
+
+.why-panel__triple {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+}
+
+.why-premise {
+  border-left: 3px solid var(--border);
+  padding: 4px 0 4px 10px;
+  margin-bottom: 6px;
+}
+
+.why-premise--inferred {
+  border-left-color: var(--inferred);
+}
+
+.why-premise--ontology {
+  border-left-color: var(--accent);
+}
+
+.button--small {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+}
+
+.panel--graph {
+  position: relative;
+}
+
+.panel--graph {
+  flex-direction: column;
+}
+
+.instances-concept {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.8rem;
+  background: var(--surface);
+  padding: 2px 6px;
+  border-radius: var(--radius);
+}
+
+.instances-footer {
+  padding: 0 var(--gap) var(--gap);
+}
+
+.instances-inferred ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 0.8rem;
+  max-height: 160px;
+  overflow: auto;
+}
+
+.answer-form__field .panel__hint {
+  font-weight: 400;
+  font-size: 0.75rem;
+}
+
+.instances-legend {
+  display: flex;
+  gap: 16px;
+  margin: 4px 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.instances-legend .graph-legend__item::before {
+  margin-right: 4px;
+}
+
+.quality-section__title {
+  margin: var(--gap) 0 4px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}

@@ -420,6 +420,87 @@
           ]
         }
       ]
+    },
+    {
+      "step": "DefineMetrics",
+      "intro": "Revenue looks obvious until you notice that the price charged, the list price and the discount live in different places. A certified definition says which one counts, so every report and every AI answer uses the same number.",
+      "items": [
+        {
+          "target": "revenue",
+          "expected": {
+            "label": "Net Revenue",
+            "grain": "Order Details",
+            "expression": "SUM(\"Order Details\".UnitPrice * \"Order Details\".Quantity * (1 - \"Order Details\".Discount))",
+            "format": "Currency",
+            "description": "Money earned from orders after discounts."
+          },
+          "explanation": "Three plausible answers differ by 15%. Without the discount you get 1,354,458.59, which is 7% too high. Products.UnitPrice is today's list price, not the price on the order: 1,449,367.31. Freight is passed on to the customer and is not revenue. Net revenue uses the price on the order line minus its discount.",
+          "alternatives": [
+            {
+              "label": "Revenue before discounts",
+              "grain": "Order Details",
+              "expression": "SUM(\"Order Details\".UnitPrice * \"Order Details\".Quantity)",
+              "format": "Currency"
+            },
+            {
+              "label": "Revenue at list price",
+              "grain": "Order Details",
+              "expression": "SUM(Products.UnitPrice * \"Order Details\".Quantity)",
+              "format": "Currency"
+            },
+            {
+              "label": "Freight",
+              "grain": "Orders",
+              "expression": "SUM(Orders.Freight)",
+              "format": "Currency"
+            }
+          ]
+        },
+        {
+          "target": "units-sold",
+          "expected": {
+            "label": "Units Sold",
+            "grain": "Order Details",
+            "expression": "SUM(\"Order Details\".Quantity)",
+            "format": "Number",
+            "description": "Number of product units ordered."
+          },
+          "explanation": "Quantity is on the order line. Counting lines (2,155) counts products per order, not units.",
+          "alternatives": [
+            {
+              "label": "Order lines",
+              "grain": "Order Details",
+              "expression": "COUNT(*)",
+              "format": "Number"
+            }
+          ]
+        },
+        {
+          "target": "average-order-value",
+          "expected": {
+            "label": "Average Order Value",
+            "grain": "Order Details",
+            "expression": "SUM(\"Order Details\".UnitPrice * \"Order Details\".Quantity * (1 - \"Order Details\".Discount)) / COUNT(DISTINCT \"Order Details\".OrderID)",
+            "format": "Currency",
+            "description": "Average net revenue per order."
+          },
+          "explanation": "Net revenue divided by the number of orders (830). Use the same revenue definition as above, otherwise the two metrics disagree in the same report.",
+          "alternatives": [
+            {
+              "label": "Average line value",
+              "grain": "Order Details",
+              "expression": "AVG(\"Order Details\".UnitPrice * \"Order Details\".Quantity * (1 - \"Order Details\".Discount))",
+              "format": "Currency"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "qualityNotes": [
+    {
+      "target": "Orders.ShippedDate",
+      "explanation": "These 21 orders have not been shipped yet. The rule was inferred from the data (97.5% of orders have a shipped date), so an empty value here is not an error: it means the order is still open. Rules inferred from data need a person to decide what a gap means."
     }
   ]
 }

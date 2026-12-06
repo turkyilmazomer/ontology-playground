@@ -21,7 +21,10 @@
 
   <ItemGroup Label="Data and semantics">
     <PackageVersion Include="dotNetRdf.Core" Version="3.5.2" />
+    <PackageVersion Include="dotNetRdf.Shacl" Version="3.5.2" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <!-- Direct reference for the SQL guard (authorizer, progress handler); same version Microsoft.Data.Sqlite brings. -->
+    <PackageVersion Include="SQLitePCLRaw.core" Version="2.1.13" />
   </ItemGroup>
 
   <ItemGroup Label="LLM providers">

@@ -599,10 +599,44 @@
                   rdfs:range :Playlist;
                   owl:inverseOf :Playlist.contains;
                   opg:provenance opg:UserAccepted.
+:metric.average-order-value a opg:Metric;
+                            rdfs:comment "Average revenue per invoice.";
+                            rdfs:label "Average Invoice Value";
+                            opg:expression "SUM(InvoiceLine.UnitPrice * InvoiceLine.Quantity) / COUNT(DISTINCT InvoiceLine.InvoiceId)";
+                            opg:format "Currency";
+                            opg:grain :InvoiceLine;
+                            opg:provenance opg:UserAccepted;
+                            opg:usesProperty :InvoiceLine.UnitPrice,
+                                             :InvoiceLine.Quantity,
+                                             :InvoiceLine.InvoiceId.
+:metric.revenue a opg:Metric;
+                rdfs:comment "Money earned from track sales.";
+                rdfs:label "Revenue";
+                opg:expression "SUM(InvoiceLine.UnitPrice * InvoiceLine.Quantity)";
+                opg:format "Currency";
+                opg:grain :InvoiceLine;
+                opg:provenance opg:UserAccepted;
+                opg:usesProperty :InvoiceLine.UnitPrice,
+                                 :InvoiceLine.Quantity.
+:metric.units-sold a opg:Metric;
+                   rdfs:comment "Number of tracks sold.";
+                   rdfs:label "Tracks Sold";
+                   opg:expression "SUM(InvoiceLine.Quantity)";
+                   opg:format "Number";
+                   opg:grain :InvoiceLine;
+                   opg:provenance opg:UserAccepted;
+                   opg:usesProperty :InvoiceLine.Quantity.
+opg:Metric a owl:Class;
+           rdfs:label "Metric".
 opg:confidence a owl:AnnotationProperty.
 opg:domainScheme a owl:AnnotationProperty.
+opg:expression a owl:AnnotationProperty.
+opg:format a owl:AnnotationProperty.
+opg:grain a owl:AnnotationProperty.
 opg:provenance a owl:AnnotationProperty.
 opg:rangeScheme a owl:AnnotationProperty.
 opg:sourceColumn a owl:AnnotationProperty.
 opg:sourceForeignKey a owl:AnnotationProperty.
 opg:sourceTable a owl:AnnotationProperty.
+opg:usesProperty a owl:AnnotationProperty.
+opg:value a owl:AnnotationProperty.

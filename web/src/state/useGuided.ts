@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  addMetric as postMetric,
   completeStep,
   fetchOverview,
   fetchStep,
@@ -7,11 +8,15 @@ import {
   submitDecision,
   type DecisionValue,
   type GuidedStep,
+  type MetricValue,
   type SessionOverview,
   type StepView,
 } from '../api/guided';
 
-const availableSteps: readonly GuidedStep[] = ['classifyTables', 'nameConcepts', 'defineRelationships'];
+const availableSteps: readonly GuidedStep[] = ['classifyTables', 'nameConcepts', 'defineRelationships', 'defineMetrics'];
+
+/** Pseudo item selected while the user writes a metric of their own. */
+export const newMetricTarget = '__new-metric__';
 
 function viewableStep(overview: SessionOverview): GuidedStep | null {
   if (overview.currentStep && availableSteps.includes(overview.currentStep)) return overview.currentStep;
@@ -163,7 +168,21 @@ export function useGuided(sessionId: string | null, ready: boolean, onOntologyCh
     else setViewedStep(next);
   }, [sessionId, viewedStep, reloadStep, setViewedStep]);
 
-  const selectedItem = step?.items.find((item) => item.targetId === selectedTarget) ?? null;
+  /** Adds a metric of the user's own (step 4) and selects it. */
+  const addMetric = useCallback(
+    (metric: MetricValue) => {
+      if (!sessionId) return Promise.resolve();
+      return run(async () => {
+        const added = await postMetric(sessionId, metric);
+        await reloadStep();
+        setSelectedTarget(added.targetId);
+      });
+    },
+    [run, reloadStep, sessionId, setSelectedTarget],
+  );
 
-  return { overview, step, selectedItem, busy, error, decide, skip, complete, selectStep, selectItem: setSelectedTarget, reload };
+  const selectedItem = step?.items.find((item) => item.targetId === selectedTarget) ?? null;
+  const addingMetric = selectedTarget === newMetricTarget;
+
+  return { overview, step, selectedItem, addingMetric, busy, error, decide, skip, complete, selectStep, selectItem: setSelectedTarget, reload, addMetric };
 }

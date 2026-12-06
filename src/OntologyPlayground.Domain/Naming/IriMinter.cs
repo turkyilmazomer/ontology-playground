@@ -41,6 +41,11 @@ public sealed class IriMinter
     public string ForNamedProperty(string classLocalName, string name) =>
         Reserve(classLocalName + Separator + Sanitize(name), caseSensitive: true);
 
+    /// <summary>Mints the local name of a metric (<c>metric.{item}</c>).</summary>
+    /// <param name="itemId">The step 4 item identifier.</param>
+    /// <returns>The local name.</returns>
+    public string ForMetric(string itemId) => Reserve("metric" + Separator + Sanitize(itemId));
+
     /// <summary>Removes characters that are not allowed in a local name and guarantees a letter or underscore first.</summary>
     /// <param name="identifier">The raw identifier.</param>
     /// <returns>The sanitized identifier.</returns>

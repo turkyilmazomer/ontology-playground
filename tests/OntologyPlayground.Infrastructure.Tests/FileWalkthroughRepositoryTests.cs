@@ -20,14 +20,14 @@ public sealed class FileWalkthroughRepositoryTests
     }
 
     [Theory]
-    [InlineData("aero", 10, 9, 13)]
-    [InlineData("chinook", 11, 10, 10)]
-    [InlineData("northwind", 13, 11, 11)]
-    public void Loads_every_walkthrough_with_an_intro_per_step(string sampleId, int classify, int name, int relationships)
+    [InlineData("aero", 10, 9, 13, 3)]
+    [InlineData("chinook", 11, 10, 10, 3)]
+    [InlineData("northwind", 13, 11, 11, 3)]
+    public void Loads_every_walkthrough_with_an_intro_per_step(string sampleId, int classify, int name, int relationships, int metrics)
     {
         var walkthrough = _repository.Find(sampleId).ShouldNotBeNull();
 
-        walkthrough.Steps.Select(step => step.Items.Count).ShouldBe([classify, name, relationships]);
+        walkthrough.Steps.Select(step => step.Items.Count).ShouldBe([classify, name, relationships, metrics]);
         walkthrough.Steps.ShouldAllBe(step => step.Intro.Length > 0 && step.Items.All(item => item.Explanation.Length > 0));
     }
 

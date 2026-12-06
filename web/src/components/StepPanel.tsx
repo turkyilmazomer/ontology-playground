@@ -7,6 +7,8 @@ interface StepPanelProps {
   busy: boolean;
   onSelect: (targetId: string) => void;
   onComplete: () => void;
+  /** Step 4: start writing a metric of the user's own. */
+  onAddMetric?: () => void;
 }
 
 function itemMarker(item: StepItem): { className: string; label: string } {
@@ -19,11 +21,14 @@ function itemMarker(item: StepItem): { className: string; label: string } {
 
 function itemCaption(item: StepItem): string | null {
   const relationship = item.relationship;
-  return relationship ? `${relationship.fromLabel} → ${relationship.toLabel}` : null;
+  if (relationship) return `${relationship.fromLabel} → ${relationship.toLabel}`;
+  if (item.metric) return item.metric.custom ? t('metric.custom') : (item.answer?.metric?.label ?? item.metric.template?.label ?? null);
+  return null;
 }
 
 /** Intro, score and items of the viewed step, plus the button that completes it. */
-export function StepPanel({ step, selectedTarget, busy, onSelect, onComplete }: StepPanelProps) {
+export function StepPanel({ step, selectedTarget, busy, onSelect, onComplete, onAddMetric }: StepPanelProps) {
+  const metrics = step.step === 'defineMetrics';
   const counter = step.counter;
   const allAnswered = counter.answered === counter.total;
   const counterText = t(counter.basis === 'walkthrough' ? 'counter.walkthrough' : 'counter.suggestion', {
@@ -42,6 +47,7 @@ export function StepPanel({ step, selectedTarget, busy, onSelect, onComplete }: 
         {counter.skipped > 0 && <> · {t('counter.skipped', { count: counter.skipped })}</>}
         <> · {t('counter.answered', { answered: counter.answered, total: counter.total })}</>
       </p>
+      {metrics && step.items.length === 0 && <p className="panel__hint">{t('metric.empty')}</p>}
       <ul className="item-list">
         {step.items.map((item) => {
           const marker = itemMarker(item);
@@ -67,6 +73,11 @@ export function StepPanel({ step, selectedTarget, busy, onSelect, onComplete }: 
           );
         })}
       </ul>
+      {metrics && step.status === 'current' && onAddMetric && (
+        <button type="button" className="button step-panel__add" disabled={busy} onClick={onAddMetric}>
+          {t('metric.add')}
+        </button>
+      )}
       {step.status === 'current' ? (
         <button type="button" className="button button--primary step-panel__complete" disabled={!allAnswered || busy} onClick={onComplete}>
           {t('step.complete')}

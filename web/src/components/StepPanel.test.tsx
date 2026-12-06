@@ -69,4 +69,29 @@ describe('StepBar', () => {
     await userEvent.click(screen.getByRole('button', { name: /Classify tables/ }));
     expect(onSelect).toHaveBeenCalledWith('classifyTables');
   });
+
+  it('offers to add a metric in step 4 and explains when no metric could be suggested', async () => {
+    const onAddMetric = vi.fn();
+    const metrics: StepView = { ...view, step: 'defineMetrics', intro: null, counter: { ...view.counter, answered: 0, total: 0 }, items: [] };
+    render(<StepPanel step={metrics} selectedTarget={null} busy={false} onSelect={vi.fn()} onComplete={vi.fn()} onAddMetric={onAddMetric} />);
+
+    expect(screen.getByText(/No metric could be suggested/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add metric' }));
+    expect(onAddMetric).toHaveBeenCalledOnce();
+  });
+
+  it('captions metric items with their label', () => {
+    const metrics: StepView = {
+      ...view,
+      step: 'defineMetrics',
+      items: [
+        item('revenue', { kind: 'metric', metric: { custom: false, template: { label: 'Revenue', description: null, grain: 'InvoiceLine', expression: 'SUM(x)', format: 'currency' }, choices: [], tables: [] } }),
+        item('custom-1', { kind: 'metric', status: 'decided', metric: { custom: true, template: null, choices: [], tables: [] } }),
+      ],
+    };
+    render(<StepPanel step={metrics} selectedTarget={null} busy={false} onSelect={vi.fn()} onComplete={vi.fn()} />);
+
+    expect(screen.getByText('Revenue')).toBeInTheDocument();
+    expect(screen.getByText('Your metric')).toBeInTheDocument();
+  });
 });

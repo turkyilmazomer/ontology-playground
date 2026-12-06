@@ -52,6 +52,13 @@ public interface ISessionStore
     /// <returns>A task that completes when the artifact is stored.</returns>
     Task WriteTextArtifactAsync(SessionId sessionId, SessionArtifact artifact, string content, CancellationToken cancellationToken);
 
+    /// <summary>Reads a text artifact.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="artifact">Which artifact.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The text, or <see langword="null"/> when it has not been produced.</returns>
+    Task<string?> ReadTextArtifactAsync(SessionId sessionId, SessionArtifact artifact, CancellationToken cancellationToken);
+
     /// <summary>Deletes sessions created before <paramref name="cutoff"/>.</summary>
     /// <param name="cutoff">Sessions created earlier than this are deleted.</param>
     /// <param name="cancellationToken">Cancellation token.</param>

@@ -66,7 +66,7 @@ SQL dump yükleme, canlı DB bağlantısı, kullanıcı hesapları, tam ontoloji
 
 **.NET'te hazır olmayan ve kendimiz yazacağımız üç bileşen:**
 - **Materializer:** Kendi ürettiğimiz R2RML'i uygulayan basit materyalizasyon (tablo → class, kolon → data property, FK → object property).
-- **Rule reasoner:** OWL 2 RL alt kümesi, SPARQL CONSTRUCT kuralları olarak. Her çıkarılan üçlü kural adı + öncül üçlüleri ile saklanır.
+- **Rule reasoner:** OWL 2 RL alt kümesi. Motor C# ile, dizinlenmiş bellek içi üçlüler üzerinde çalışır (dotNetRdf'in bellek içi SPARQL motoru Chinook'ta 10 dakikayı aştı). Her kuralın okunabilir SPARQL tanımı `Rules/{id}.rq` dosyasında durur, "Why?" panelinde gösterilir; bir eşdeğerlik testi her kuralın küçük graflarda C# motoru ile SPARQL sürümünde aynı sonucu verdiğini doğrular. Her çıkarılan üçlü kural adı + öncül üçlüleri ile saklanır.
 - **SQL guard:** SQL parse etmek yerine SQLite authorizer (yalnızca SELECT/READ + izinli tablolar) + progress handler (zaman aşımı) + satır limiti.
 
 ---
@@ -219,7 +219,7 @@ Walkthrough içerikleri M2'de taslak olarak yazılır; ben (Ömer) gözden geçi
 - Adım 4: metrik tanımlama. Öneriler (ör. Chinook Revenue = `SUM(InvoiceLine.UnitPrice * InvoiceLine.Quantity)`) + kullanıcı onayı; metrik ifadesi SQL guard'dan geçirilerek doğrulanır.
 - `IMappingGenerator` (R2RML Turtle), `IShapeGenerator` (NOT NULL, UNIQUE, FK, profil aralıklarından SHACL).
 - `IMaterializer`: limit 200.000 üçlü (aşılırsa kullanıcıya bildir). 200.000 üçlü limiti reasoning ile çıkarılan üçlüler dahil kontrol edilir.
-- `IReasoner`: kurallar `rdfs:subClassOf`, `rdfs:subPropertyOf`, `rdfs:domain`, `rdfs:range`, `owl:inverseOf`, `owl:TransitiveProperty`, `owl:SymmetricProperty`, `owl:hasValue` ile tanımlı sınıflar. Sabit noktaya kadar çalışır; çıkarımlar ayrı named graph'ta, kural + öncüllerle.
+- `IReasoner`: kurallar `rdfs:subClassOf`, `rdfs:subPropertyOf`, `rdfs:domain`, `rdfs:range`, `owl:inverseOf`, `owl:TransitiveProperty`, `owl:SymmetricProperty`, `owl:hasValue` ile tanımlı sınıflar. Sabit noktaya kadar çalışır; çıkarımlar ayrı tutulur, kural + öncüllerle. Motor C#; kuralların SPARQL tanımları `.rq` dosyalarında, eşdeğerlik testiyle (bkz. bölüm 3).
 - `IShaclValidator` → kalite paneli (ihlal + ilgili satırlar).
 - UI: çıkarılan kenarlar kesik çizgi; tıklayınca "Why?" paneli; pipeline zaman çizelgesinde aşama artefaktları (Turtle, R2RML, SHACL raporu) görüntülenebilir.
 - **Kabul:** Chinook'ta `reportsTo` transitive işaretlenince dolaylı raporlama zinciri çıkarılıyor ve "Why?" açıklaması doğru kuralı gösteriyor; Northwind için SHACL raporu üretiliyor; R2RML/SHACL snapshot testleri sabit.
@@ -242,6 +242,7 @@ Walkthrough içerikleri M2'de taslak olarak yazılır; ben (Ömer) gözden geçi
 - Güvenlik sertleştirme: rate limiter, IP başına günlük LLM kotası (BYO key yoksa), container non-root + read-only filesystem (session klasörü hariç), loglarda key/veri yok.
 - README (EN), mimari doküman, katkı rehberi, Apache-2.0 lisansı.
 - Kural gerekçeleri ve kanıt metinleri sunucuda metin olarak değil, kural kodu + parametre olarak dönsün; metinler i18n dosyasından üretilsin.
+- Kararlar walkthrough ile aynıysa bilgi grafı önceden hesaplanıp cache'ten gelir; Railway'de eşzamanlı kullanıcılar için CPU yükü ölçülür.
 - Railway deploy.
 - **Kabul:** Public demo URL'inde Explore ve Build yolları çalışıyor; export dosyaları başka bir araçta (ör. Protégé) açılabiliyor.
 

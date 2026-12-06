@@ -219,9 +219,10 @@
               "Functional"
             ],
             "inferChain": false,
-            "inverse": null
+            "inverse": null,
+            "defineValueClasses": true
           },
-          "explanation": "The object is a concept from the Aircraft Status scheme.",
+          "explanation": "The object is a concept from the Aircraft Status scheme. Operations staff ask about \"active aircraft\" all the time, so this relationship also defines a class for each status value (owl:hasValue): the reasoner sorts every aircraft into Aircraft (Active), Aircraft (In maintenance) and so on, and the definition stays in one place.",
           "dependsOn": [
             {
               "step": "ClassifyTables",
@@ -369,6 +370,69 @@
               "step": "ClassifyTables",
               "target": "CRW_ASG",
               "role": "LinkTable"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "DefineMetrics",
+      "intro": "Airlines publish these numbers, and the definitions follow industry conventions. The thresholds and the way ratios are combined are part of the definition: two teams using different ones will report different numbers for the same flights.",
+      "items": [
+        {
+          "target": "on-time-performance",
+          "expected": {
+            "label": "On-Time Departure (D15)",
+            "grain": "FLT_LEG",
+            "expression": "100.0 * SUM(CASE WHEN FLT_LEG.DLY_MIN < 15 THEN 1 ELSE 0 END) / COUNT(*)",
+            "format": "Percent",
+            "description": "Share of legs that departed less than 15 minutes late."
+          },
+          "explanation": "A leg counts as on time when it departs less than 15 minutes late (D15). Counting only legs with no delay gives 71.6%. The threshold belongs in the definition; without it \"on time\" means whatever the person asking assumes. In the industry, on-time performance is usually measured on arrival (A15); this database records only departure delays, so the definition uses departure.",
+          "alternatives": [
+            {
+              "label": "Legs with no delay",
+              "grain": "FLT_LEG",
+              "expression": "100.0 * SUM(CASE WHEN FLT_LEG.DLY_MIN = 0 THEN 1 ELSE 0 END) / COUNT(*)",
+              "format": "Percent"
+            }
+          ]
+        },
+        {
+          "target": "load-factor",
+          "expected": {
+            "label": "Load Factor",
+            "grain": "FLT_LEG",
+            "expression": "100.0 * SUM(FLT_LEG.PAX_CNT) / SUM(ACT_TYP.SEAT_CAP)",
+            "format": "Percent",
+            "description": "Passengers as a share of the seats offered, per leg."
+          },
+          "explanation": "Passengers divided by seats, summed over all legs. The seats are not on the leg: the server joins FLT_LEG to ACT (flownBy) and ACT_TYP (ofType) using the relationships from step 3, which is what an ontology adds to a query. The average of per-leg percentages is 78.7% here, close but different: it weighs a half-empty regional jet like a half-empty widebody. Airlines measure load factor weighted by distance (RPK/ASK); this database has no distances, so this metric is the leg-based seat load factor.",
+          "alternatives": [
+            {
+              "label": "Average of per-leg load factors",
+              "grain": "FLT_LEG",
+              "expression": "AVG(100.0 * FLT_LEG.PAX_CNT / ACT_TYP.SEAT_CAP)",
+              "format": "Percent"
+            }
+          ]
+        },
+        {
+          "target": "average-delay",
+          "expected": {
+            "label": "Average Departure Delay",
+            "grain": "FLT_LEG",
+            "expression": "AVG(FLT_LEG.DLY_MIN)",
+            "format": "Minutes",
+            "description": "Average departure delay over all legs."
+          },
+          "explanation": "On-time legs have delay 0 and count in the average. Averaging only delayed legs gives 45.8 minutes, which answers a different question: how late are flights when they are late.",
+          "alternatives": [
+            {
+              "label": "Average delay of late legs",
+              "grain": "FLT_LEG",
+              "expression": "AVG(CASE WHEN FLT_LEG.DLY_MIN > 0 THEN FLT_LEG.DLY_MIN END)",
+              "format": "Minutes"
             }
           ]
         }

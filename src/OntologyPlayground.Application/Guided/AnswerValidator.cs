@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using OntologyPlayground.Domain.Guided;
+using OntologyPlayground.Domain.Metrics;
 using OntologyPlayground.Domain.Ontology;
 using OntologyPlayground.Domain.Schema;
 
@@ -25,7 +26,8 @@ internal static partial class AnswerValidator
         {
             GuidedStepKind.ClassifyTables => ValidateRole(item, value.Role!.Value, schema),
             GuidedStepKind.NameConcepts => ValidateName(value.Name!),
-            _ => ValidateRelationship(item, value.Relationship!),
+            GuidedStepKind.DefineMetrics => ValidateMetric(value.Metric!),
+            _ => ValidateRelationship(item, value.Relationship!, schema),
         };
     }
 
@@ -38,6 +40,17 @@ internal static partial class AnswerValidator
                 name.Label.Trim(),
                 string.IsNullOrWhiteSpace(name.Description) ? null : name.Description.Trim(),
                 [.. name.Synonyms.Select(synonym => synonym.Trim()).Where(synonym => synonym.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)]),
+        },
+        { Metric: { } metric } => value with
+        {
+            Metric = metric with
+            {
+                Label = metric.Label.Trim(),
+                Description = string.IsNullOrWhiteSpace(metric.Description) ? null : metric.Description.Trim(),
+                Grain = metric.Grain.Trim(),
+                Expression = metric.Expression.Trim(),
+                Result = null,
+            },
         },
         { Relationship: { } relationship } => value with
         {
@@ -79,9 +92,32 @@ internal static partial class AnswerValidator
             : null;
     }
 
-    private static string? ValidateRelationship(GuidedItem item, RelationshipValue relationship)
+    /// <summary>Checks the fields of a metric; whether it computes is checked against the database afterwards.</summary>
+    public static string? ValidateMetric(MetricValue metric)
     {
-        if (!NameRegex().IsMatch(relationship.Name.Trim()) || (relationship.Inverse is { } inverse && inverse.Trim().Length > 0 && !NameRegex().IsMatch(inverse.Trim())))
+        if (string.IsNullOrWhiteSpace(metric.Label) || metric.Label.Trim().Length > MaxLabelLength)
+        {
+            return $"Enter a label of 1 to {MaxLabelLength} characters.";
+        }
+
+        if (metric.Description is { Length: > MaxDescriptionLength })
+        {
+            return $"Keep the description under {MaxDescriptionLength} characters.";
+        }
+
+        if (string.IsNullOrWhiteSpace(metric.Grain))
+        {
+            return "Choose the table that sets the grain.";
+        }
+
+        return string.IsNullOrWhiteSpace(metric.Expression) || metric.Expression.Length > MetricExpressionLexer.MaxLength
+            ? $"Enter an expression of up to {MetricExpressionLexer.MaxLength} characters."
+            : null;
+    }
+
+    private static string? ValidateRelationship(GuidedItem item, RelationshipValue relationship, SchemaModel schema)
+    {
+        if (!HasValidNames(relationship))
         {
             return "Relationship names must start with a letter and contain only letters, digits and underscores (up to 64 characters).";
         }
@@ -91,10 +127,23 @@ internal static partial class AnswerValidator
             return "OWL 2 DL does not allow a transitive relationship to be functional. Keep it functional and use “Also infer indirect chain” instead.";
         }
 
-        return relationship.InferChain && !IsSelfReferencing(item)
-            ? "An indirect chain only makes sense when a relationship points back to the same concept."
+        if (relationship.InferChain && !IsSelfReferencing(item))
+        {
+            return "An indirect chain only makes sense when a relationship points back to the same concept.";
+        }
+
+        return relationship.DefineValueClasses && !TargetsSmallTable(item, schema)
+            ? $"A class per value is only available for relationships to a list of at most {KnowledgeGraph.EnumerationMemberReader.MaxValues} values."
             : null;
     }
+
+    private static bool HasValidNames(RelationshipValue relationship) =>
+        NameRegex().IsMatch(relationship.Name.Trim())
+        && (string.IsNullOrWhiteSpace(relationship.Inverse) || NameRegex().IsMatch(relationship.Inverse.Trim()));
+
+    private static bool TargetsSmallTable(GuidedItem item, SchemaModel schema) =>
+        item is { Kind: GuidedItemKind.ForeignKey, ForeignKey: { } foreignKey }
+        && schema.FindTable(foreignKey.ToTable) is { RowCount: > 0 and <= KnowledgeGraph.EnumerationMemberReader.MaxValues };
 
     private static bool IsSelfReferencing(GuidedItem item) => item.Kind switch
     {

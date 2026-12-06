@@ -10,8 +10,9 @@ using OntologyPlayground.Infrastructure.Serialization;
 namespace OntologyPlayground.Infrastructure.Samples;
 
 /// <summary>
-/// Reads <c>samples/{id}/walkthrough.json</c> (cached). Step 1 expectations are role names; step 2 and 3 expectations
-/// are objects; <c>dependsOn</c> lists the earlier choices an explanation assumes.
+/// Reads <c>samples/{id}/walkthrough.json</c> (cached). Step 1 expectations are role names; step 2–4 expectations
+/// are objects; <c>dependsOn</c> lists the earlier choices an explanation assumes; step 4 items list
+/// <c>alternatives</c>; <c>qualityNotes</c> explain data quality findings on columns.
 /// </summary>
 internal sealed partial class FileWalkthroughRepository(
     ISampleCatalog catalog,
@@ -40,7 +41,9 @@ internal sealed partial class FileWalkthroughRepository(
                     item.Target,
                     ParseExpected(step.Step, item.Expected),
                     item.Explanation,
-                    [.. (item.DependsOn ?? []).Select(assumption => new WalkthroughAssumption(assumption.Step, assumption.Target, assumption.Role, assumption.Label))]))]))]);
+                    [.. (item.DependsOn ?? []).Select(assumption => new WalkthroughAssumption(assumption.Step, assumption.Target, assumption.Role, assumption.Label))],
+                    item.Alternatives is null ? null : [.. item.Alternatives.Select(alternative => ParseExpected(step.Step, alternative))]))]))],
+            document.QualityNotes is null ? null : [.. document.QualityNotes.Select(note => new QualityNote(note.Target, note.Explanation))]);
     }
 
     private static DecisionValue ParseExpected(GuidedStepKind step, JsonElement expected) => step switch
@@ -48,6 +51,7 @@ internal sealed partial class FileWalkthroughRepository(
         GuidedStepKind.ClassifyTables => new DecisionValue(Role: Enum.Parse<TableRole>(expected.GetString()!, ignoreCase: false)),
         GuidedStepKind.NameConcepts => new DecisionValue(Name: expected.Deserialize<NameValue>(JsonDefaults.Options)),
         GuidedStepKind.DefineRelationships => new DecisionValue(Relationship: expected.Deserialize<RelationshipValue>(JsonDefaults.Options)),
+        GuidedStepKind.DefineMetrics => new DecisionValue(Metric: expected.Deserialize<MetricValue>(JsonDefaults.Options)),
         _ => throw new JsonException($"Walkthroughs do not cover step {step}."),
     };
 
@@ -73,11 +77,13 @@ internal sealed partial class FileWalkthroughRepository(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Walkthrough for sample {SampleId} is invalid and was ignored.")]
     private partial void LogInvalid(Exception exception, string sampleId);
 
-    private sealed record WalkthroughDocument(string Database, IReadOnlyList<StepDocument> Steps);
+    private sealed record WalkthroughDocument(string Database, IReadOnlyList<StepDocument> Steps, IReadOnlyList<QualityNoteDocument>? QualityNotes);
+
+    private sealed record QualityNoteDocument(string Target, string Explanation);
 
     private sealed record StepDocument(GuidedStepKind Step, string Intro, IReadOnlyList<ItemDocument> Items);
 
-    private sealed record ItemDocument(string Target, JsonElement Expected, string Explanation, IReadOnlyList<AssumptionDocument>? DependsOn);
+    private sealed record ItemDocument(string Target, JsonElement Expected, string Explanation, IReadOnlyList<AssumptionDocument>? DependsOn, IReadOnlyList<JsonElement>? Alternatives);
 
     private sealed record AssumptionDocument(GuidedStepKind Step, string Target, TableRole? Role, string? Label);
 }

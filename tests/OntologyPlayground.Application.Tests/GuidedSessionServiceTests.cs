@@ -33,6 +33,8 @@ public sealed class GuidedSessionServiceTests
     ]);
 
     private readonly InMemorySessionStore _store = new();
+    private readonly FakeSqlGuard _guard = new();
+    private readonly FakeKnowledgeGraphScheduler _scheduler = new();
     private readonly SessionId _sessionId = SessionId.New();
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -221,7 +223,8 @@ public sealed class GuidedSessionServiceTests
             new FakeWalkthroughRepository(walkthrough),
             new StubAdapters(),
             new PipelineSettings(PipelineSettings.DefaultBaseIri),
-            new SessionLocks());
+            new SessionLocks(),
+            FakeKnowledgeGraphScheduler.Access(_guard, _scheduler));
     }
 
     private async Task AnswerAllAsync(GuidedSessionService service, GuidedStepKind step)

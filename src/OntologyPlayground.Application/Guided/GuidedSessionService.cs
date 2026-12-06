@@ -1,9 +1,11 @@
+using OntologyPlayground.Application.KnowledgeGraph;
 using OntologyPlayground.Application.Pipeline;
 using OntologyPlayground.Application.Ports;
 using OntologyPlayground.Application.Sessions;
 using OntologyPlayground.Application.Suggestions;
 using OntologyPlayground.Domain;
 using OntologyPlayground.Domain.Guided;
+using OntologyPlayground.Domain.Guided.Rules;
 using OntologyPlayground.Domain.Ontology;
 using OntologyPlayground.Domain.Suggestions;
 
@@ -16,8 +18,12 @@ public sealed class GuidedSessionService(
     IWalkthroughRepository walkthroughs,
     IOntologyProjector projector,
     PipelineSettings settings,
-    SessionLocks locks)
+    SessionLocks locks,
+    GuidedDataAccess access)
 {
+    /// <summary>Most metrics a user can add in step 4.</summary>
+    public const int MaxCustomMetrics = 10;
+
     private readonly StepViewBuilder _views = new(suggestions);
 
     /// <summary>Returns a step view.</summary>
@@ -46,24 +52,121 @@ public sealed class GuidedSessionService(
     /// <param name="answer">The answer.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The item view with its suggestion and notes, or a failure.</returns>
-    public Task<GuidedResult<StepItemView>> SubmitAsync(SessionId sessionId, GuidedStepKind step, string targetId, DecisionValue answer, CancellationToken cancellationToken) =>
-        MutateItemAsync(sessionId, step, targetId, (context, item) =>
+    public async Task<GuidedResult<StepItemView>> SubmitAsync(SessionId sessionId, GuidedStepKind step, string targetId, DecisionValue answer, CancellationToken cancellationToken)
+    {
+        if (step == GuidedStepKind.DefineMetrics && answer.Metric is { } metric)
         {
-            var error = AnswerValidator.Validate(step, item, answer, context.Schema.Schema);
+            var (computed, error) = await ComputeAsync(sessionId, metric, cancellationToken);
             if (error is not null)
             {
-                return (null, error);
+                return error;
             }
 
-            var value = AnswerValidator.Normalize(answer);
-            var pair = suggestions.Suggest(step, item, context.Schema.Schema, context.State, context.Llm);
-            var accepted = DecisionMatcher.Match(step, value, pair.Rule.ProposedValue).IsMatch
-                || (pair.Llm is not null && DecisionMatcher.Match(step, value, pair.Llm.ProposedValue).IsMatch);
-            var kind = accepted ? ProvenanceKind.UserAccepted : ProvenanceKind.UserEdited;
-            var existing = context.State.Find(step, targetId);
-            var provenance = new Provenance(kind, null, [new Evidence("guided-decision", $"Decided by the user in step {step}.")], null);
-            return (new Decision(step, targetId, value, existing?.FirstValue ?? value, existing?.Skipped ?? false, provenance), null);
-        }, cancellationToken);
+            answer = answer with { Metric = computed };
+        }
+
+        return await MutateItemAsync(sessionId, step, targetId, (context, item) => Decide(context, item, step, targetId, answer), cancellationToken);
+    }
+
+    private (Decision? Decision, string? Error) Decide(GuidedContext context, GuidedItem item, GuidedStepKind step, string targetId, DecisionValue answer)
+    {
+        var validation = AnswerValidator.Validate(step, item, answer, context.Schema.Schema);
+        if (validation is not null)
+        {
+            return (null, validation);
+        }
+
+        var normalized = AnswerValidator.Normalize(answer);
+        var value = normalized.Metric is { } metric ? normalized with { Metric = metric with { Result = answer.Metric!.Result } } : normalized;
+        var pair = suggestions.Suggest(step, item, context.Schema.Schema, context.State, context.Llm);
+        var accepted = DecisionMatcher.Match(step, value, context.WithMetricValue(pair.Rule.ProposedValue)).IsMatch
+            || (pair.Llm is not null && DecisionMatcher.Match(step, value, pair.Llm.ProposedValue).IsMatch);
+        var kind = accepted ? ProvenanceKind.UserAccepted : ProvenanceKind.UserEdited;
+        var existing = context.State.Find(step, targetId);
+        var provenance = new Provenance(kind, null, [new Evidence("guided-decision", $"Decided by the user in step {step}.")], null);
+        return (new Decision(step, targetId, value, existing?.FirstValue ?? value, existing?.Skipped ?? false, provenance), null);
+    }
+
+    /// <summary>Adds a metric of the user's own to step 4 (not scored).</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="metric">The definition.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The new item, or a failure.</returns>
+    public async Task<GuidedResult<StepItemView>> AddMetricAsync(SessionId sessionId, MetricValue metric, CancellationToken cancellationToken)
+    {
+        var validation = AnswerValidator.ValidateMetric(metric);
+        if (validation is not null)
+        {
+            return GuidedResult.Failure<StepItemView>(GuidedOutcome.InvalidAnswer, validation);
+        }
+
+        var (computed, error) = await ComputeAsync(sessionId, metric, cancellationToken);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        using var gate = await locks.AcquireAsync(sessionId, cancellationToken);
+        var (outcome, context) = await LoadAsync(sessionId, cancellationToken);
+        if (context is null)
+        {
+            return GuidedResult.Failure<StepItemView>(outcome);
+        }
+
+        var stepOutcome = CheckCurrent(context.State, GuidedStepKind.DefineMetrics);
+        var custom = context.State.Decisions.Count(decision => decision.Step == GuidedStepKind.DefineMetrics && decision.TargetId.StartsWith(MetricRules.CustomPrefix, StringComparison.Ordinal));
+        if (stepOutcome != GuidedOutcome.Ok || custom >= MaxCustomMetrics)
+        {
+            return stepOutcome != GuidedOutcome.Ok
+                ? GuidedResult.Failure<StepItemView>(stepOutcome)
+                : GuidedResult.Failure<StepItemView>(GuidedOutcome.InvalidAnswer, $"You can add up to {MaxCustomMetrics} metrics.");
+        }
+
+        var targetId = MetricRules.CustomPrefix + (custom + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var normalized = AnswerValidator.Normalize(new DecisionValue(Metric: metric)).Metric! with { Result = computed!.Result };
+        var value = new DecisionValue(Metric: normalized);
+        var provenance = new Provenance(ProvenanceKind.UserEdited, null, [new Evidence("guided-decision", "Metric added by the user in step 4.")], null);
+        context = context with { State = context.State.WithDecision(new Decision(GuidedStepKind.DefineMetrics, targetId, value, value, false, provenance)) };
+        await SaveAsync(context, cancellationToken);
+        var item = GuidedItemCatalog.ItemsFor(GuidedStepKind.DefineMetrics, context.Schema.Schema, context.State).First(candidate => candidate.TargetId == targetId);
+        return GuidedResult.Success(_views.BuildItem(context, GuidedStepKind.DefineMetrics, item));
+    }
+
+    /// <summary>Computes a metric definition without saving it (the editor's "Check").</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="grain">The grain table.</param>
+    /// <param name="expression">The expression.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The value and query, or why there is none; a failure when step 3 is not completed.</returns>
+    public async Task<GuidedResult<MetricCheck>> CheckMetricAsync(SessionId sessionId, string grain, string expression, CancellationToken cancellationToken)
+    {
+        var (outcome, context) = await LoadAsync(sessionId, cancellationToken);
+        if (context is null)
+        {
+            return GuidedResult.Failure<MetricCheck>(outcome);
+        }
+
+        if (!context.State.IsCompleted(GuidedStepKind.DefineRelationships))
+        {
+            return GuidedResult.Failure<MetricCheck>(GuidedOutcome.StepNotAvailable);
+        }
+
+        return GuidedResult.Success(await MetricEvaluator.EvaluateAsync(access, context.Workspace.DatabasePath, context.Schema.Schema, context.State, grain, expression, cancellationToken));
+    }
+
+    /// <summary>Computes a definition on the session database; an error result when it cannot be computed.</summary>
+    private async Task<(MetricValue? Metric, GuidedResult<StepItemView>? Error)> ComputeAsync(SessionId sessionId, MetricValue metric, CancellationToken cancellationToken)
+    {
+        var check = await CheckMetricAsync(sessionId, metric.Grain, metric.Expression, cancellationToken);
+        if (check.Value is null)
+        {
+            return (null, GuidedResult.Failure<StepItemView>(check.Outcome));
+        }
+
+        return check.Value.Error is { } error
+            ? (null, GuidedResult.Failure<StepItemView>(GuidedOutcome.InvalidAnswer, error))
+            : (metric with { Result = check.Value.Value }, null);
+    }
 
     /// <summary>Shows the suggestion without an answer: the item is marked skipped and the suggestion is applied.</summary>
     /// <param name="sessionId">The session.</param>
@@ -111,6 +214,12 @@ public sealed class GuidedSessionService(
 
         var completed = context with { State = context.State.CompleteCurrentStep() };
         await SaveAsync(completed, cancellationToken);
+        if (step == GuidedStepKind.DefineRelationships)
+        {
+            access.Scheduler.TrySchedule(sessionId);
+            completed = await WithMetricValuesAsync(completed, cancellationToken);
+        }
+
         return GuidedResult.Success(_views.BuildStep(completed, step));
     }
 
@@ -199,9 +308,15 @@ public sealed class GuidedSessionService(
             }
 
             var context = loaded;
+            var relationshipsDone = context.State.IsCompleted(GuidedStepKind.DefineRelationships);
             while (GuidedSessionState.AvailableSteps.Contains(context.State.CurrentStep))
             {
                 var step = context.State.CurrentStep;
+                if (step == GuidedStepKind.DefineMetrics)
+                {
+                    context = await WithMetricValuesAsync(context, cancellationToken);
+                }
+
                 foreach (var item in GuidedItemCatalog.ItemsFor(step, context.Schema.Schema, context.State).Where(item => context.State.Find(step, item.TargetId) is null))
                 {
                     context = context with { State = context.State.WithDecision(SkippedDecision(context, step, item)) };
@@ -211,6 +326,10 @@ public sealed class GuidedSessionService(
             }
 
             await SaveAsync(context, cancellationToken);
+            if (!relationshipsDone && context.State.IsCompleted(GuidedStepKind.DefineRelationships))
+            {
+                access.Scheduler.TrySchedule(sessionId);
+            }
         }
 
         return await GetOverviewAsync(sessionId, cancellationToken);
@@ -239,7 +358,8 @@ public sealed class GuidedSessionService(
             ? "AI suggestion applied without user review."
             : "Rule suggestion applied without user review.";
         var provenance = applied.Applied.Provenance with { Rationale = rationale };
-        return new Decision(step, item.TargetId, applied.Applied.ProposedValue, applied.Applied.ProposedValue, true, provenance);
+        var value = context.WithMetricValue(applied.Applied.ProposedValue);
+        return new Decision(step, item.TargetId, value, value, true, provenance);
     }
 
     private static GuidedOutcome CheckCurrent(GuidedSessionState state, GuidedStepKind step) => StepViewBuilder.StatusOf(state, step) switch
@@ -268,13 +388,43 @@ public sealed class GuidedSessionService(
         var state = await store.ReadArtifactAsync<GuidedSessionState>(sessionId, SessionArtifact.Guided, cancellationToken) ?? GuidedSessionState.Start();
         var walkthrough = workspace.SampleId is null ? null : walkthroughs.Find(workspace.SampleId);
         var llm = await store.ReadArtifactAsync<LlmSuggestionSet>(sessionId, SessionArtifact.Suggestions, cancellationToken);
-        return (GuidedOutcome.Ok, new GuidedContext(workspace, schema, state, walkthrough, llm));
+        var context = new GuidedContext(workspace, schema, state, walkthrough, llm);
+        return (GuidedOutcome.Ok, state.IsCompleted(GuidedStepKind.DefineRelationships) ? await WithMetricValuesAsync(context, cancellationToken) : context);
+    }
+
+    /// <summary>
+    /// Loads the cached values of the step 4 definitions (rule proposals, walkthrough answers and alternatives) and
+    /// computes the missing ones through the SQL guard.
+    /// </summary>
+    private async Task<GuidedContext> WithMetricValuesAsync(GuidedContext context, CancellationToken cancellationToken)
+    {
+        var sessionId = context.Workspace.Id;
+        var values = await store.ReadArtifactAsync<Dictionary<string, MetricCheck>>(sessionId, SessionArtifact.MetricValues, cancellationToken)
+            ?? new Dictionary<string, MetricCheck>(StringComparer.Ordinal);
+        var walkthroughStep = context.Walkthrough?.StepOf(GuidedStepKind.DefineMetrics);
+        var definitions = MetricRules.Candidates(context.Schema.Schema, context.State).Select(candidate => candidate.Proposal)
+            .Concat((walkthroughStep?.Items ?? []).SelectMany(item => (item.Alternatives ?? []).Prepend(item.Expected)).Select(value => value.Metric).OfType<MetricValue>());
+        var changed = false;
+        foreach (var definition in definitions.Where(definition => !values.ContainsKey(MetricEvaluator.Key(definition.Grain, definition.Expression))))
+        {
+            values[MetricEvaluator.Key(definition.Grain, definition.Expression)] = await MetricEvaluator.EvaluateAsync(
+                access, context.Workspace.DatabasePath, context.Schema.Schema, context.State, definition.Grain, definition.Expression, cancellationToken);
+            changed = true;
+        }
+
+        if (changed)
+        {
+            await store.WriteArtifactAsync(sessionId, SessionArtifact.MetricValues, values, cancellationToken);
+        }
+
+        return context with { MetricValues = values };
     }
 
     private async Task SaveAsync(GuidedContext context, CancellationToken cancellationToken)
     {
         var sessionId = context.Workspace.Id;
-        var ontology = OntologyBuilder.Build(context.Schema.Schema, context.State, settings.NamespaceFor(context.Workspace.SampleId ?? sessionId.Value));
+        var members = await EnumerationMemberReader.ReadAsync(access.Guard, context.Workspace.DatabasePath, context.Schema.Schema, context.State, access.GuardSettings.Timeout, cancellationToken);
+        var ontology = OntologyBuilder.Build(context.Schema.Schema, context.State, settings.NamespaceFor(context.Workspace.SampleId ?? sessionId.Value), members);
         await store.WriteArtifactAsync(sessionId, SessionArtifact.Guided, context.State, cancellationToken);
         await store.WriteArtifactAsync(sessionId, SessionArtifact.Ontology, ontology, cancellationToken);
         await store.WriteTextArtifactAsync(sessionId, SessionArtifact.OntologyTurtle, projector.ToTurtle(ontology), cancellationToken);

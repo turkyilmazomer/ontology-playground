@@ -13,7 +13,7 @@ public sealed record GuidedSessionState(
 {
     /// <summary>The steps implemented so far; later steps are shown as not yet available.</summary>
     public static readonly IReadOnlyList<GuidedStepKind> AvailableSteps =
-        [GuidedStepKind.ClassifyTables, GuidedStepKind.NameConcepts, GuidedStepKind.DefineRelationships];
+        [GuidedStepKind.ClassifyTables, GuidedStepKind.NameConcepts, GuidedStepKind.DefineRelationships, GuidedStepKind.DefineMetrics];
 
     /// <summary>Creates the initial state (step 1, no decisions).</summary>
     /// <returns>The state.</returns>

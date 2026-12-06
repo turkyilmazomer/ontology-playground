@@ -7,11 +7,15 @@ namespace OntologyPlayground.Api.Contracts;
 /// <param name="Classes">Classes.</param>
 /// <param name="ObjectProperties">Relationships.</param>
 /// <param name="DataProperties">Attributes.</param>
+/// <param name="Metrics">Certified metrics (step 4).</param>
+/// <param name="ValueClasses">Classes defined by an enumeration value.</param>
 public sealed record OntologyDto(
     string BaseIri,
     IReadOnlyList<ClassDto> Classes,
     IReadOnlyList<ObjectPropertyDto> ObjectProperties,
-    IReadOnlyList<DataPropertyDto> DataProperties)
+    IReadOnlyList<DataPropertyDto> DataProperties,
+    IReadOnlyList<MetricDto> Metrics,
+    IReadOnlyList<ValueClassDto> ValueClasses)
 {
     /// <summary>Maps an ontology.</summary>
     /// <param name="ontology">The ontology.</param>
@@ -44,8 +48,37 @@ public sealed record OntologyDto(
             item.SourceTable,
             item.SourceColumn,
             item.Range,
-            ProvenanceDto.From(item.Provenance)))]);
+            ProvenanceDto.From(item.Provenance)))],
+        [.. ontology.Metrics.Select(item => new MetricDto(item.Id, item.Label, item.Description, item.SqlExpression, item.GrainClassId, item.Format, item.Value, item.UsesPropertyIds))],
+        [.. (ontology.ValueClasses ?? []).Select(item => new ValueClassDto(item.Id, item.Label, item.BaseClassId, item.PropertyId, item.ValueIri))]);
 }
+
+/// <summary>A certified metric.</summary>
+/// <param name="Id">Local name.</param>
+/// <param name="Label">Label.</param>
+/// <param name="Description">Description.</param>
+/// <param name="Expression">Aggregate SQL expression.</param>
+/// <param name="GrainClassId">Grain class.</param>
+/// <param name="Format">Display format.</param>
+/// <param name="Value">Value on the source database.</param>
+/// <param name="UsesPropertyIds">Attributes the expression uses.</param>
+public sealed record MetricDto(
+    string Id,
+    string Label,
+    string Description,
+    string Expression,
+    string GrainClassId,
+    OntologyPlayground.Domain.Guided.MetricFormat Format,
+    double? Value,
+    IReadOnlyList<string> UsesPropertyIds);
+
+/// <summary>A class defined by one enumeration value (owl:hasValue).</summary>
+/// <param name="Id">Local name.</param>
+/// <param name="Label">Label.</param>
+/// <param name="BaseClassId">The class it specializes.</param>
+/// <param name="PropertyId">The relationship to the enumeration.</param>
+/// <param name="ValueIri">The enumeration individual.</param>
+public sealed record ValueClassDto(string Id, string Label, string BaseClassId, string PropertyId, string ValueIri);
 
 /// <summary>A class.</summary>
 /// <param name="Id">Local name.</param>

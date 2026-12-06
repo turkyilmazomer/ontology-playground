@@ -1,17 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { checkMetric, type MetricFacts } from './api/guided';
 import type { Sample } from './api/types';
 import { AiPanel } from './components/AiPanel';
 import { ApiStatus } from './components/ApiStatus';
-import { DecisionCard } from './components/DecisionCard';
+import { DecisionCard, NewMetricCard } from './components/DecisionCard';
 import { DetailPanel } from './components/DetailPanel';
-import { GraphPanel } from './components/GraphPanel';
+import { GraphPanel, type GraphView } from './components/GraphPanel';
+import { KnowledgeGraphPanel } from './components/KnowledgeGraphPanel';
 import { PipelinePanel } from './components/PipelinePanel';
 import { QueryBar } from './components/QueryBar';
 import { StepBar } from './components/StepBar';
 import { StepPanel } from './components/StepPanel';
+import { WhyPanel } from './components/WhyPanel';
 import { edgeIdsForItem } from './graph/toCytoscapeElements';
 import { t } from './i18n';
-import { useGuided } from './state/useGuided';
+import { newMetricTarget, useGuided } from './state/useGuided';
+import { useInstances, useWhy } from './state/useInferences';
+import { useKnowledgeGraph } from './state/useKnowledgeGraph';
 import { useLlm } from './state/useLlm';
 import { useSamples } from './state/useSamples';
 import { sessionIdFromHash, useSession } from './state/useSession';
@@ -30,7 +35,23 @@ export function App() {
     }, [refreshOntology, reloadGuided]),
   );
   const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
+  const [graphView, setGraphView] = useState<GraphView>('concepts');
+  const [whyTripleId, setWhyTripleId] = useState<string | null>(null);
   const resumed = useRef(false);
+  const sessionId = state.sessionId;
+  const knowledgeGraph = useKnowledgeGraph(state.ontology ? sessionId : null, guided.overview?.currentStep ?? null);
+  const instancesAvailable = knowledgeGraph.state?.status === 'completed' && knowledgeGraph.quality !== null;
+  const { instances } = useInstances(sessionId, selectedClassId, instancesAvailable && graphView === 'instances');
+  const why = useWhy(sessionId, whyTripleId);
+  const onCheck = useCallback((grain: string, expression: string) => (sessionId ? checkMetric(sessionId, grain, expression) : Promise.reject(new Error(t('session.expired')))), [sessionId]);
+  const metricFacts = useMemo<MetricFacts>(() => {
+    const tables = (state.ontology?.classes ?? []).map((ontClass) => ({
+      name: ontClass.sourceTable,
+      label: ontClass.label,
+      columns: state.schema?.tables.find((table) => table.name === ontClass.sourceTable)?.columns.map((column) => column.name) ?? [],
+    }));
+    return { custom: true, template: null, choices: [], tables: tables.sort((left, right) => left.name.localeCompare(right.name)) };
+  }, [state.ontology, state.schema]);
 
   useEffect(() => {
     if (resumed.current || samples === null) return;
@@ -41,10 +62,14 @@ export function App() {
 
   const selectSample = (sample: Sample) => {
     setSelectedClassId(null);
+    setWhyTripleId(null);
+    setGraphView('concepts');
     start(sample);
   };
   const changeSample = () => {
     setSelectedClassId(null);
+    setWhyTripleId(null);
+    setGraphView('concepts');
     reset();
   };
 
@@ -63,6 +88,7 @@ export function App() {
       return;
     }
     guided.selectItem(null);
+    setWhyTripleId(null);
     setSelectedClassId(classId);
   };
 
@@ -76,11 +102,18 @@ export function App() {
           busy={guided.busy}
           onSelect={(targetId) => {
             setSelectedClassId(null);
+            setWhyTripleId(null);
             guided.selectItem(targetId);
           }}
           onComplete={() => void guided.complete()}
+          onAddMetric={() => {
+            setSelectedClassId(null);
+            setWhyTripleId(null);
+            guided.selectItem(newMetricTarget);
+          }}
         />
-        {guided.overview.currentStep === 'defineMetrics' && <p className="panel__hint">{t('step.later')}</p>}
+        {guided.overview.currentStep === 'askQuestions' && <p className="panel__hint">{t('step.later')}</p>}
+        {sessionId && <KnowledgeGraphPanel sessionId={sessionId} state={knowledgeGraph.state} quality={knowledgeGraph.quality} error={knowledgeGraph.error} />}
         {llm.status && (
           <AiPanel
             status={llm.status}
@@ -88,7 +121,7 @@ export function App() {
             progress={llm.progress}
             busy={llm.busy || guided.busy}
             error={llm.error}
-            autoAvailable={guided.overview.steps.some((candidate) => candidate.status === 'current' && ['classifyTables', 'nameConcepts', 'defineRelationships'].includes(candidate.step))}
+            autoAvailable={guided.overview.steps.some((candidate) => candidate.status === 'current' && ['classifyTables', 'nameConcepts', 'defineRelationships', 'defineMetrics'].includes(candidate.step))}
             onPreview={(dataPolicy, model) => void llm.openPreview(dataPolicy, model)}
             onClosePreview={llm.closePreview}
             onGenerate={(dataPolicy, model, apiKey) => void llm.generate(dataPolicy, model, apiKey)}
@@ -98,7 +131,7 @@ export function App() {
       </>
     ) : null;
 
-  const card =
+  const decisionCard =
     item && step ? (
       <DecisionCard
         step={step.step}
@@ -108,8 +141,33 @@ export function App() {
         error={guided.error}
         onSubmit={(answer) => void guided.decide(answer)}
         onSkip={() => void guided.skip()}
+        onCheck={onCheck}
       />
     ) : null;
+  const newMetricCard = guided.addingMetric ? (
+    <NewMetricCard
+      facts={metricFacts}
+      busy={guided.busy}
+      error={guided.error}
+      onAdd={(metric) => void guided.addMetric(metric)}
+      onCheck={onCheck}
+      onCancel={() => {
+        guided.selectItem(null);
+      }}
+    />
+  ) : null;
+  const whyCard = whyTripleId ? (
+    <WhyPanel
+      why={why.why}
+      loading={why.loading}
+      error={why.error}
+      onExplain={setWhyTripleId}
+      onClose={() => {
+        setWhyTripleId(null);
+      }}
+    />
+  ) : null;
+  const card = whyCard ?? newMetricCard ?? decisionCard;
 
   return (
     <div className="app-shell">
@@ -147,6 +205,11 @@ export function App() {
         highlightedEdgeIds={highlightedEdgeIds}
         onSelectSample={selectSample}
         onSelectClass={selectClass}
+        instancesAvailable={instancesAvailable}
+        view={graphView}
+        onViewChange={setGraphView}
+        instances={instances}
+        onSelectInference={setWhyTripleId}
       />
       <DetailPanel ontology={state.ontology} schema={state.schema} selectedClassId={selectedClassId} card={card} />
       <QueryBar />

@@ -21,5 +21,6 @@
     <Compile Include="..\Shared\FakeLlm.cs" Link="Shared\FakeLlm.cs" />
     <Compile Include="..\OntologyPlayground.Domain.Tests\Fixtures\MusicSchema.cs" Link="Fixtures\MusicSchema.cs" />
     <Compile Include="..\OntologyPlayground.Domain.Tests\Fixtures\Answers.cs" Link="Fixtures\Answers.cs" />
+    <Compile Include="..\OntologyPlayground.Domain.Tests\Fixtures\SalesSchema.cs" Link="Fixtures\SalesSchema.cs" />
   </ItemGroup>
 </Project>

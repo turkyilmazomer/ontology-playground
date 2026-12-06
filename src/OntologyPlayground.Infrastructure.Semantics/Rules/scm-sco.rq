@@ -1,0 +1,10 @@
+# rdfs:subClassOf is transitive: (c subClassOf d), (d subClassOf e) => (c subClassOf e)
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+SELECT ?c ?d ?e WHERE {
+  ?c rdfs:subClassOf ?d .
+  ?d rdfs:subClassOf ?e .
+  FILTER (?c != ?d && ?d != ?e && ?c != ?e)
+  FILTER NOT EXISTS { ?c rdfs:subClassOf ?e }
+}

@@ -17,6 +17,12 @@ public enum DecisionField
 
     /// <summary>Step 3 characteristics, including "also infer indirect chain".</summary>
     Characteristics,
+
+    /// <summary>Step 4 grain table.</summary>
+    Grain,
+
+    /// <summary>Step 4 value on this database.</summary>
+    Value,
 }
 
 /// <summary>Result of comparing one field.</summary>
@@ -34,12 +40,19 @@ public sealed record MatchResult(bool IsMatch, IReadOnlyList<FieldMatch> Fields)
 /// <summary>
 /// Matching rules: step 1 compares roles; step 2 matches when the label equals the expected label or one of its synonyms
 /// (ignoring case); step 3 judges name (ignoring case), direction and characteristics separately, and treats
-/// "also infer indirect chain" as part of the characteristics. An answer matches only when every field matches.
+/// "also infer indirect chain" as part of the characteristics; step 4 compares the grain table (ignoring case) and the
+/// value on this database (relative tolerance <see cref="MetricTolerance"/>), so two expressions that compute the same
+/// number at the same grain both match. An answer matches only when every field matches.
 /// </summary>
 public static class DecisionMatcher
 {
     /// <summary>Characteristic token for "also infer indirect chain".</summary>
     public const string InferChainToken = "InferChain";
+
+    /// <summary>Relative tolerance when comparing metric values.</summary>
+    public const double MetricTolerance = 0.0001;
+
+    private const double SmallestScale = 1e-9;
 
     /// <summary>Compares an answer with an expected answer for a step.</summary>
     /// <param name="step">The step.</param>
@@ -53,6 +66,7 @@ public static class DecisionMatcher
             GuidedStepKind.ClassifyTables => [Simple(DecisionField.Role, actual.Role is not null && actual.Role == expected.Role)],
             GuidedStepKind.NameConcepts => [Simple(DecisionField.Label, LabelMatches(actual.Name, expected.Name))],
             GuidedStepKind.DefineRelationships => RelationshipFields(actual.Relationship, expected.Relationship),
+            GuidedStepKind.DefineMetrics => MetricFields(actual.Metric, expected.Metric),
             _ => [],
         };
         return new MatchResult(fields.Count > 0 && fields.All(field => field.Matched), fields);
@@ -96,6 +110,27 @@ public static class DecisionMatcher
             new FieldMatch(DecisionField.Characteristics, missing.Count == 0 && unexpected.Count == 0, missing, unexpected),
         ];
     }
+
+    private static List<FieldMatch> MetricFields(MetricValue? actual, MetricValue? expected)
+    {
+        if (actual is null || expected is null)
+        {
+            return [Simple(DecisionField.Grain, false), Simple(DecisionField.Value, false)];
+        }
+
+        return
+        [
+            Simple(DecisionField.Grain, string.Equals(actual.Grain.Trim(), expected.Grain.Trim(), StringComparison.OrdinalIgnoreCase)),
+            Simple(DecisionField.Value, SameValue(actual.Result, expected.Result)),
+        ];
+    }
+
+    /// <summary>Whether two metric values agree within the relative tolerance (an unknown value never matches).</summary>
+    /// <param name="actual">The answer's value.</param>
+    /// <param name="expected">The expected value.</param>
+    /// <returns><see langword="true"/> when both are known and agree.</returns>
+    public static bool SameValue(double? actual, double? expected) =>
+        actual is { } left && expected is { } right && Math.Abs(left - right) <= MetricTolerance * Math.Max(Math.Abs(right), SmallestScale);
 
     private static FieldMatch Simple(DecisionField field, bool matched) => new(field, matched, [], []);
 }

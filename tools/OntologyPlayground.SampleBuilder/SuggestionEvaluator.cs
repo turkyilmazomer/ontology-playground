@@ -32,13 +32,16 @@ internal static class SuggestionEvaluator
 {
     private static readonly DeterministicSuggestionEngine Rules = new();
 
+    /// <summary>The steps AI suggestions cover (step 4 metrics have rule suggestions only).</summary>
+    public static readonly IReadOnlyList<GuidedStepKind> Steps = [GuidedStepKind.ClassifyTables, GuidedStepKind.NameConcepts, GuidedStepKind.DefineRelationships];
+
     public static SuggestionPicker RulesOnly { get; } = (step, item, schema, state) => Rules.Suggest(step, item, schema, state);
 
     public static SuggestionPicker AiOnly(LlmSuggestionSet set) => (step, item, _, _) => SuggestionMerger.FindLlm(step, item, set);
 
     public static SuggestionPicker Policy(LlmSuggestionSet set, StepPolicy policy)
     {
-        var steps = GuidedSessionState.AvailableSteps.ToDictionary(step => step, _ => policy);
+        var steps = SuggestionEvaluator.Steps.ToDictionary(step => step, _ => policy);
         var merger = new SuggestionMerger(Rules, new SuggestionPolicySettings(SuggestionPolicySettings.DefaultThreshold, steps));
         return (step, item, schema, state) => merger.Suggest(step, item, schema, state, set).Applied;
     }
@@ -48,7 +51,7 @@ internal static class SuggestionEvaluator
         var state = GuidedSessionState.Start();
         var steps = new Dictionary<GuidedStepKind, StepScore>();
         var extra = 0;
-        foreach (var step in GuidedSessionState.AvailableSteps)
+        foreach (var step in SuggestionEvaluator.Steps)
         {
             var items = GuidedItemCatalog.ItemsFor(step, schema, state).ToDictionary(item => item.TargetId, StringComparer.OrdinalIgnoreCase);
             var expected = walkthrough.Steps.FirstOrDefault(candidate => candidate.Step == step)?.Items ?? [];

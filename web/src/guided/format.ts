@@ -1,4 +1,4 @@
-import type { AssumptionNote, Characteristic, DecisionValue, FieldMatch, GuidedStep } from '../api/guided';
+import type { AssumptionNote, Characteristic, DecisionValue, FieldMatch, GuidedStep, MetricFormat } from '../api/guided';
 import type { TableRole } from '../api/types';
 import { t } from '../i18n';
 
@@ -44,9 +44,29 @@ export function formatAnswer(value: DecisionValue): string {
     parts.push(...relationship.characteristics.map((characteristic) => tokenLabel(characteristic)));
     if (relationship.inferChain) parts.push(t('characteristic.inferChain'));
     if (relationship.inverse) parts.push(t('answer.inverse', { name: relationship.inverse }));
+    if (relationship.defineValueClasses) parts.push(t('form.relationship.valueClasses'));
     return parts.join(' · ');
   }
+  if (value.metric) {
+    const metric = value.metric;
+    const result = metric.result === null || metric.result === undefined ? '' : ` = ${formatMetricValue(metric.result, metric.format)}`;
+    return `${metric.label}${result} · ${metric.expression}`;
+  }
   return '—';
+}
+
+/** A metric value in its display format (English number formatting). */
+export function formatMetricValue(value: number, format: MetricFormat): string {
+  switch (format) {
+    case 'currency':
+      return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    case 'percent':
+      return `${value.toLocaleString('en-US', { maximumFractionDigits: 1 })}%`;
+    case 'minutes':
+      return t('metric.minutes', { value: value.toLocaleString('en-US', { maximumFractionDigits: 1 }) });
+    default:
+      return value.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
 }
 
 /** Explains a field comparison, e.g. "Expected: also infer indirect chain". */

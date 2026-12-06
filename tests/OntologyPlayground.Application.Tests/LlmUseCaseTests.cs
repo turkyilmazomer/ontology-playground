@@ -230,13 +230,13 @@ public sealed class LlmUseCaseTests
     }
 
     [Fact]
-    public async Task Auto_mode_completes_steps_one_to_three_and_marks_what_was_not_reviewed()
+    public async Task Auto_mode_completes_steps_one_to_four_and_marks_what_was_not_reviewed()
     {
         var guided = await StartWithSuggestionsAsync(SuggestionPolicySettings.Default);
 
         var overview = (await new RunAutoMode(guided).ExecuteAsync(_sessionId, Token)).Value!;
 
-        overview.CurrentStep.ShouldBe(GuidedStepKind.DefineMetrics);
+        overview.CurrentStep.ShouldBe(GuidedStepKind.AskQuestions);
         var state = (GuidedSessionState)_store.Artifacts[(_sessionId, SessionArtifact.Guided)];
         state.Decisions.ShouldAllBe(decision => decision.Skipped);
         var genre = state.Find(GuidedStepKind.ClassifyTables, "Genre")!;
@@ -280,7 +280,8 @@ public sealed class LlmUseCaseTests
         new FakeWalkthroughRepository(null),
         _adapters,
         new PipelineSettings(PipelineSettings.DefaultBaseIri),
-        _locks);
+        _locks,
+        FakeKnowledgeGraphScheduler.Access());
 
     private GenerateLlmSuggestions Generate(FakeLlmClientFactory factory, GuidedSessionService? guided = null) =>
         new(_store, factory, new LlmSuggestionService(TimeProvider.System), _adapters.AsAdapters(), guided ?? Guided(SuggestionPolicySettings.Default));

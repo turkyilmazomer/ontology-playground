@@ -99,11 +99,32 @@ export interface DataProperty {
   provenance: Provenance;
 }
 
+export interface OntMetric {
+  id: string;
+  label: string;
+  description: string;
+  expression: string;
+  grainClassId: string;
+  format: 'number' | 'currency' | 'percent' | 'minutes';
+  value: number | null;
+  usesPropertyIds: string[];
+}
+
+export interface ValueClass {
+  id: string;
+  label: string;
+  baseClassId: string;
+  propertyId: string;
+  valueIri: string;
+}
+
 export interface Ontology {
   baseIri: string;
   classes: OntClass[];
   objectProperties: ObjectProperty[];
   dataProperties: DataProperty[];
+  metrics?: OntMetric[];
+  valueClasses?: ValueClass[];
 }
 
 export const pipelineStages = [

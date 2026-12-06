@@ -763,10 +763,46 @@
                       opg:provenance opg:UserAccepted;
                       opg:rangeScheme :Regions;
                       opg:sourceForeignKey "Territories.RegionID->Regions.RegionID".
+:metric.average-order-value a opg:Metric;
+                            rdfs:comment "Average net revenue per order.";
+                            rdfs:label "Average Order Value";
+                            opg:expression """SUM(\"Order Details\".UnitPrice * \"Order Details\".Quantity * (1 - \"Order Details\".Discount)) / COUNT(DISTINCT \"Order Details\".OrderID)""";
+                            opg:format "Currency";
+                            opg:grain :OrderDetails;
+                            opg:provenance opg:UserAccepted;
+                            opg:usesProperty :OrderDetails.UnitPrice,
+                                             :OrderDetails.Quantity,
+                                             :OrderDetails.Discount,
+                                             :OrderDetails.OrderID.
+:metric.revenue a opg:Metric;
+                rdfs:comment "Money earned from orders after discounts.";
+                rdfs:label "Net Revenue";
+                opg:expression """SUM(\"Order Details\".UnitPrice * \"Order Details\".Quantity * (1 - \"Order Details\".Discount))""";
+                opg:format "Currency";
+                opg:grain :OrderDetails;
+                opg:provenance opg:UserAccepted;
+                opg:usesProperty :OrderDetails.UnitPrice,
+                                 :OrderDetails.Quantity,
+                                 :OrderDetails.Discount.
+:metric.units-sold a opg:Metric;
+                   rdfs:comment "Number of product units ordered.";
+                   rdfs:label "Units Sold";
+                   opg:expression """SUM(\"Order Details\".Quantity)""";
+                   opg:format "Number";
+                   opg:grain :OrderDetails;
+                   opg:provenance opg:UserAccepted;
+                   opg:usesProperty :OrderDetails.Quantity.
+opg:Metric a owl:Class;
+           rdfs:label "Metric".
 opg:confidence a owl:AnnotationProperty.
 opg:domainScheme a owl:AnnotationProperty.
+opg:expression a owl:AnnotationProperty.
+opg:format a owl:AnnotationProperty.
+opg:grain a owl:AnnotationProperty.
 opg:provenance a owl:AnnotationProperty.
 opg:rangeScheme a owl:AnnotationProperty.
 opg:sourceColumn a owl:AnnotationProperty.
 opg:sourceForeignKey a owl:AnnotationProperty.
 opg:sourceTable a owl:AnnotationProperty.
+opg:usesProperty a owl:AnnotationProperty.
+opg:value a owl:AnnotationProperty.

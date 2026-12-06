@@ -15,7 +15,7 @@ export const guidedSteps = [
 export type GuidedStep = (typeof guidedSteps)[number];
 export type StepStatus = 'completed' | 'current' | 'locked' | 'unavailable';
 export type ItemStatus = 'pending' | 'decided' | 'skipped';
-export type ItemKind = 'table' | 'foreignKey' | 'linkTable';
+export type ItemKind = 'table' | 'foreignKey' | 'linkTable' | 'metric';
 export type Characteristic = 'functional' | 'inverseFunctional' | 'transitive' | 'symmetric';
 export type Direction = 'forward' | 'reverse';
 
@@ -33,15 +33,30 @@ export interface RelationshipValue {
   characteristics: Characteristic[];
   inferChain: boolean;
   inverse: string | null;
+  /** For a relationship to a small list of values: one class per value (owl:hasValue). */
+  defineValueClasses?: boolean;
+}
+
+export type MetricFormat = 'number' | 'currency' | 'percent' | 'minutes';
+
+export interface MetricValue {
+  label: string;
+  description: string | null;
+  grain: string;
+  expression: string;
+  format: MetricFormat;
+  /** The value on this database, computed by the server. */
+  result?: number | null;
 }
 
 export interface DecisionValue {
   role: TableRole | null;
   name: NameValue | null;
   relationship: RelationshipValue | null;
+  metric?: MetricValue | null;
 }
 
-export type MatchField = 'role' | 'label' | 'name' | 'direction' | 'characteristics';
+export type MatchField = 'role' | 'label' | 'name' | 'direction' | 'characteristics' | 'grain' | 'value';
 
 export interface FieldMatch {
   field: MatchField;
@@ -125,6 +140,28 @@ export interface RelationshipFacts {
   inferred: boolean;
 }
 
+export interface MetricTable {
+  name: string;
+  label: string;
+  columns: string[];
+}
+
+export interface MetricFacts {
+  /** The user added this metric (not scored). */
+  custom: boolean;
+  /** The rule's definition to confirm or edit (Build path). */
+  template: MetricValue | null;
+  /** Definitions to choose from (Explore; values hidden until answered). */
+  choices: MetricValue[];
+  tables: MetricTable[];
+}
+
+export interface MetricCheck {
+  value: number | null;
+  sql: string | null;
+  error: string | null;
+}
+
 export interface StepItem {
   targetId: string;
   kind: ItemKind;
@@ -134,6 +171,7 @@ export interface StepItem {
   answer: DecisionValue | null;
   firstAnswerMatched: boolean | null;
   reveal: ItemReveal | null;
+  metric?: MetricFacts | null;
 }
 
 export interface StepCounter {
@@ -207,4 +245,20 @@ export function runAutoMode(sessionId: string): Promise<SessionOverview> {
 
 export function completeStep(sessionId: string, step: GuidedStep): Promise<StepView> {
   return send<StepView>(`${base(sessionId)}/steps/${step}/complete`, { method: 'POST' });
+}
+
+export function checkMetric(sessionId: string, grain: string, expression: string): Promise<MetricCheck> {
+  return send<MetricCheck>(`${base(sessionId)}/metrics/check`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ grain, expression }),
+  });
+}
+
+export function addMetric(sessionId: string, metric: MetricValue): Promise<StepItem> {
+  return send<StepItem>(`${base(sessionId)}/metrics`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(metric),
+  });
 }

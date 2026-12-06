@@ -11,11 +11,31 @@ namespace OntologyPlayground.Api.Contracts;
 /// <param name="Role">Step 1: concept, link table or enumeration.</param>
 /// <param name="Name">Step 2: label, description, synonyms.</param>
 /// <param name="Relationship">Step 3: name, direction, characteristics, chain option, inverse.</param>
-public sealed record DecisionRequest(string TargetId, TableRole? Role, NameValueDto? Name, RelationshipValueDto? Relationship)
+/// <param name="Metric">Step 4: label, description, grain, expression, format.</param>
+public sealed record DecisionRequest(string TargetId, TableRole? Role, NameValueDto? Name, RelationshipValueDto? Relationship, MetricValueDto? Metric = null)
 {
     /// <summary>Converts the request to a domain answer.</summary>
     /// <returns>The answer.</returns>
-    public DecisionValue ToValue() => new(Role, Name?.ToValue(), Relationship?.ToValue());
+    public DecisionValue ToValue() => new(Role, Name?.ToValue(), Relationship?.ToValue(), Metric?.ToValue());
+}
+
+/// <summary>A step 4 answer.</summary>
+/// <param name="Label">Business label.</param>
+/// <param name="Description">Optional description.</param>
+/// <param name="Grain">The table one row of which is counted once.</param>
+/// <param name="Expression">Aggregate SQL expression with <c>Table.Column</c> references.</param>
+/// <param name="Format">Display format.</param>
+/// <param name="Result">The value on this database (computed by the server; ignored in requests).</param>
+public sealed record MetricValueDto(string Label, string? Description, string Grain, string Expression, MetricFormat Format, double? Result = null)
+{
+    /// <summary>Maps a domain value.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The DTO.</returns>
+    public static MetricValueDto From(MetricValue value) => new(value.Label, value.Description, value.Grain, value.Expression, value.Format, value.Result);
+
+    /// <summary>Converts to the domain value (the result is always computed by the server).</summary>
+    /// <returns>The value.</returns>
+    public MetricValue ToValue() => new(Label ?? string.Empty, Description, Grain ?? string.Empty, Expression ?? string.Empty, Format);
 }
 
 /// <summary>A step 2 answer.</summary>
@@ -41,29 +61,32 @@ public sealed record NameValueDto(string Label, string? Description, IReadOnlyLi
 /// <param name="Characteristics">OWL characteristics.</param>
 /// <param name="InferChain">Also infer the indirect chain.</param>
 /// <param name="Inverse">Optional inverse name.</param>
+/// <param name="DefineValueClasses">Also define one class per value of the target enumeration.</param>
 public sealed record RelationshipValueDto(
     string Name,
     RelationshipDirection Direction,
     IReadOnlyList<PropertyCharacteristic>? Characteristics,
     bool InferChain,
-    string? Inverse)
+    string? Inverse,
+    bool DefineValueClasses = false)
 {
     /// <summary>Maps a domain value.</summary>
     /// <param name="value">The value.</param>
     /// <returns>The DTO.</returns>
     public static RelationshipValueDto From(RelationshipValue value) =>
-        new(value.Name, value.Direction, value.Characteristics, value.InferChain, value.Inverse);
+        new(value.Name, value.Direction, value.Characteristics, value.InferChain, value.Inverse, value.DefineValueClasses);
 
     /// <summary>Converts to the domain value.</summary>
     /// <returns>The value.</returns>
-    public RelationshipValue ToValue() => new(Name, Direction, Characteristics ?? [], InferChain, Inverse);
+    public RelationshipValue ToValue() => new(Name, Direction, Characteristics ?? [], InferChain, Inverse, DefineValueClasses);
 }
 
 /// <summary>An answer as returned to the client (exactly one member is set).</summary>
 /// <param name="Role">Step 1 answer.</param>
 /// <param name="Name">Step 2 answer.</param>
 /// <param name="Relationship">Step 3 answer.</param>
-public sealed record DecisionValueDto(TableRole? Role, NameValueDto? Name, RelationshipValueDto? Relationship)
+/// <param name="Metric">Step 4 answer.</param>
+public sealed record DecisionValueDto(TableRole? Role, NameValueDto? Name, RelationshipValueDto? Relationship, MetricValueDto? Metric)
 {
     /// <summary>Maps a domain value.</summary>
     /// <param name="value">The value.</param>
@@ -71,7 +94,8 @@ public sealed record DecisionValueDto(TableRole? Role, NameValueDto? Name, Relat
     public static DecisionValueDto From(DecisionValue value) => new(
         value.Role,
         value.Name is null ? null : NameValueDto.From(value.Name),
-        value.Relationship is null ? null : RelationshipValueDto.From(value.Relationship));
+        value.Relationship is null ? null : RelationshipValueDto.From(value.Relationship),
+        value.Metric is null ? null : MetricValueDto.From(value.Metric));
 }
 
 /// <summary>What a client needs to resume a session.</summary>
@@ -150,6 +174,7 @@ public sealed record StepCounterDto(CounterBasis Basis, int Matched, int Compare
 /// <param name="Answer">Current answer.</param>
 /// <param name="FirstAnswerMatched">Whether the scored first answer matched.</param>
 /// <param name="Reveal">Suggestion and notes (only once answered or skipped).</param>
+/// <param name="Metric">Metric facts (step 4).</param>
 public sealed record StepItemDto(
     string TargetId,
     GuidedItemKind Kind,
@@ -158,7 +183,8 @@ public sealed record StepItemDto(
     RelationshipFactsDto? Relationship,
     DecisionValueDto? Answer,
     bool? FirstAnswerMatched,
-    ItemRevealDto? Reveal)
+    ItemRevealDto? Reveal,
+    MetricFactsDto? Metric)
 {
     /// <summary>Maps an item view.</summary>
     /// <param name="item">The item.</param>
@@ -171,7 +197,48 @@ public sealed record StepItemDto(
         item.Relationship is null ? null : RelationshipFactsDto.From(item.Relationship),
         item.Answer is null ? null : DecisionValueDto.From(item.Answer),
         item.FirstAnswerMatched,
-        item.Reveal is null ? null : ItemRevealDto.From(item.Reveal));
+        item.Reveal is null ? null : ItemRevealDto.From(item.Reveal),
+        item.Metric is null ? null : MetricFactsDto.From(item.Metric));
+}
+
+/// <summary>What a metric card shows before the answer.</summary>
+/// <param name="Custom">The user added this metric (not scored).</param>
+/// <param name="Template">The rule's definition to confirm or edit (Build path).</param>
+/// <param name="Choices">Definitions to choose from (Explore; values hidden).</param>
+/// <param name="Tables">Tables and columns for the editor.</param>
+public sealed record MetricFactsDto(bool Custom, MetricValueDto? Template, IReadOnlyList<MetricValueDto> Choices, IReadOnlyList<MetricTableDto> Tables)
+{
+    /// <summary>Maps metric facts.</summary>
+    /// <param name="facts">The facts.</param>
+    /// <returns>The DTO.</returns>
+    public static MetricFactsDto From(MetricFacts facts) => new(
+        facts.Custom,
+        facts.Template is null ? null : MetricValueDto.From(facts.Template),
+        [.. facts.Choices.Select(MetricValueDto.From)],
+        [.. facts.Tables.Select(table => new MetricTableDto(table.Name, table.Label, table.Columns))]);
+}
+
+/// <summary>A table the metric editor offers.</summary>
+/// <param name="Name">Table name.</param>
+/// <param name="Label">Concept label.</param>
+/// <param name="Columns">Columns.</param>
+public sealed record MetricTableDto(string Name, string Label, IReadOnlyList<string> Columns);
+
+/// <summary>Request to compute a metric definition without saving it.</summary>
+/// <param name="Grain">The grain table.</param>
+/// <param name="Expression">The expression.</param>
+public sealed record MetricCheckRequest(string Grain, string Expression);
+
+/// <summary>The value of a metric definition, or why there is none.</summary>
+/// <param name="Value">The value.</param>
+/// <param name="Sql">The query that ran, with the derived joins.</param>
+/// <param name="Error">A user-safe reason when there is no value.</param>
+public sealed record MetricCheckDto(double? Value, string? Sql, string? Error)
+{
+    /// <summary>Maps a check.</summary>
+    /// <param name="check">The check.</param>
+    /// <returns>The DTO.</returns>
+    public static MetricCheckDto From(MetricCheck check) => new(check.Value, check.Sql, check.Error);
 }
 
 /// <summary>Facts about a table.</summary>

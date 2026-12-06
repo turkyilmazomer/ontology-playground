@@ -20,7 +20,7 @@ public sealed class GuidedFlowTests(ApiFactory factory) : IClassFixture<ApiFacto
         var pending = (await guided.StepAsync(0, Token)).GetProperty("items")[0];
         pending.GetProperty("reveal").ValueKind.ShouldBe(JsonValueKind.Null);
 
-        int[] expectedTotals = [11, 10, 10];
+        int[] expectedTotals = [11, 10, 10, 3];
         for (var step = 0; step < GuidedClient.Steps.Length; step++)
         {
             await guided.AnswerStepAsync(step, Chinook, null, Token);
@@ -31,7 +31,7 @@ public sealed class GuidedFlowTests(ApiFactory factory) : IClassFixture<ApiFacto
         }
 
         var overview = await guided.GetAsync(string.Empty, Token);
-        overview.GetProperty("currentStep").GetString().ShouldBe("defineMetrics");
+        overview.GetProperty("currentStep").GetString().ShouldBe("askQuestions");
         overview.GetProperty("hasWalkthrough").GetBoolean().ShouldBeTrue();
 
         var ontology = await http.GetFromJsonAsync<JsonElement>(new Uri($"/api/sessions/{guided.SessionId}/ontology", UriKind.Relative), Token);
@@ -40,6 +40,8 @@ public sealed class GuidedFlowTests(ApiFactory factory) : IClassFixture<ApiFacto
         classes.Single(c => c.GetProperty("id").GetString() == "MediaType").GetProperty("label").GetString().ShouldBe("File Format");
         ontology.GetProperty("objectProperties").EnumerateArray().Select(p => p.GetProperty("id").GetString())
             .ShouldContain("Employee.reportsToChain");
+        ontology.GetProperty("metrics").EnumerateArray().Select(metric => (metric.GetProperty("label").GetString(), Math.Round(metric.GetProperty("value").GetDouble(), 2)))
+            .ShouldBe([("Average Invoice Value", 5.65), ("Revenue", 2328.6), ("Tracks Sold", 2240)], ignoreOrder: true);
     }
 
     [Fact]

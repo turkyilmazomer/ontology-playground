@@ -1,7 +1,7 @@
-import type { DecisionValue, GuidedStep, StepItem } from '../api/guided';
+import type { DecisionValue, GuidedStep, MetricCheck, MetricFacts, MetricValue, StepItem } from '../api/guided';
 import { t } from '../i18n';
 import { roleLabel } from '../guided/format';
-import { ClassifyForm, NameForm, RelationshipForm } from './AnswerForms';
+import { ClassifyForm, MetricForm, NameForm, RelationshipForm } from './AnswerForms';
 import { RevealPanel } from './RevealPanel';
 
 interface DecisionCardProps {
@@ -12,9 +12,21 @@ interface DecisionCardProps {
   error: string | null;
   onSubmit: (answer: Partial<DecisionValue>) => void;
   onSkip: () => void;
+  /** Computes a metric definition without saving it (step 4). */
+  onCheck?: (grain: string, expression: string) => Promise<MetricCheck>;
+}
+
+const noCheck = (): Promise<MetricCheck> => Promise.resolve({ value: null, sql: null, error: null });
+
+/** The label a metric item is known by: the answer's, the rule's or a choice's, else its id. */
+export function metricTitle(item: StepItem): string {
+  return item.answer?.metric?.label ?? item.metric?.template?.label ?? item.metric?.choices[0]?.label ?? item.targetId;
 }
 
 function Facts({ item }: { item: StepItem }) {
+  if (item.metric) {
+    return <p className="facts__meta">{item.metric.custom ? t('metric.customNote') : t('metric.ruleNote')}</p>;
+  }
   if (item.relationship) {
     const facts = item.relationship;
     return (
@@ -61,7 +73,7 @@ function Facts({ item }: { item: StepItem }) {
 }
 
 /** Decide → see our suggestion → read the walkthrough note. */
-export function DecisionCard({ step, item, editable, busy, error, onSubmit, onSkip }: DecisionCardProps) {
+export function DecisionCard({ step, item, editable, busy, error, onSubmit, onSkip, onCheck = noCheck }: DecisionCardProps) {
   const pending = item.status === 'pending';
   const formProps = {
     current: item.answer,
@@ -73,15 +85,16 @@ export function DecisionCard({ step, item, editable, busy, error, onSubmit, onSk
   return (
     <article className="decision-card" aria-labelledby="decision-card-title">
       <h3 id="decision-card-title" className="decision-card__title">
-        {item.targetId}
+        {item.metric ? metricTitle(item) : item.targetId}
       </h3>
       <Facts item={item} />
       <div key={`${item.targetId}:${item.status}`}>
         {step === 'classifyTables' && <ClassifyForm {...formProps} />}
         {step === 'nameConcepts' && <NameForm {...formProps} suggestedColumnLabels={item.reveal?.llmSuggestion?.proposedValue.name?.columnLabels ?? null} />}
         {step === 'defineRelationships' && item.relationship && <RelationshipForm {...formProps} facts={item.relationship} />}
+        {step === 'defineMetrics' && item.metric && <MetricForm {...formProps} facts={item.metric} onCheck={onCheck} />}
       </div>
-      {pending && editable && (
+      {pending && editable && !item.metric?.custom && (
         <button type="button" className="button decision-card__skip" disabled={busy} onClick={onSkip}>
           {t('form.showSuggestion')}
         </button>
@@ -92,7 +105,46 @@ export function DecisionCard({ step, item, editable, busy, error, onSubmit, onSk
         </p>
       )}
       {item.status === 'skipped' && <p className="panel__hint">{t('reveal.skippedNote')}</p>}
-      {item.reveal && <RevealPanel reveal={item.reveal} />}
+      {item.reveal && !item.metric?.custom && <RevealPanel reveal={item.reveal} />}
+    </article>
+  );
+}
+
+interface NewMetricCardProps {
+  facts: MetricFacts;
+  busy: boolean;
+  error: string | null;
+  onAdd: (metric: MetricValue) => void;
+  onCheck: (grain: string, expression: string) => Promise<MetricCheck>;
+  onCancel: () => void;
+}
+
+/** A metric of the user's own: same form, added as a new item (not scored). */
+export function NewMetricCard({ facts, busy, error, onAdd, onCheck, onCancel }: NewMetricCardProps) {
+  return (
+    <article className="decision-card" aria-labelledby="new-metric-title">
+      <h3 id="new-metric-title" className="decision-card__title">
+        {t('metric.addTitle')}
+      </h3>
+      <p className="facts__meta">{t('metric.customNote')}</p>
+      <MetricForm
+        current={null}
+        disabled={busy}
+        submitLabel={t('metric.add')}
+        facts={facts}
+        onCheck={onCheck}
+        onSubmit={(answer) => {
+          if (answer.metric) onAdd(answer.metric);
+        }}
+      />
+      <button type="button" className="button decision-card__skip" onClick={onCancel}>
+        {t('ai.close')}
+      </button>
+      {error && (
+        <p role="alert" className="decision-card__error">
+          {error}
+        </p>
+      )}
     </article>
   );
 }

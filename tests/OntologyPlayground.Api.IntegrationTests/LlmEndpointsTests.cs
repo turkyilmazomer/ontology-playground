@@ -82,7 +82,7 @@ public sealed class LlmEndpointsTests(ApiFactory factory) : IClassFixture<ApiFac
     }
 
     [Fact]
-    public async Task Auto_mode_completes_steps_one_to_three()
+    public async Task Auto_mode_completes_steps_one_to_four()
     {
         using var http = factory.CreateClient();
         var guided = await GuidedClient.StartAsync(http, "chinook", Token);
@@ -90,7 +90,7 @@ public sealed class LlmEndpointsTests(ApiFactory factory) : IClassFixture<ApiFac
         using var response = await http.PostAsync(new Uri($"/api/sessions/{guided.SessionId}/auto", UriKind.Relative), null, Token);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await response.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("currentStep").GetString().ShouldBe("defineMetrics");
+        (await response.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("currentStep").GetString().ShouldBe("askQuestions");
         var reveal = (await guided.StepAsync(0, Token)).GetProperty("items")[0].GetProperty("reveal");
         reveal.GetProperty("appliedSource").GetString().ShouldBe("rule");
         (await GenerateAsync(http, guided.SessionId, null)).Single().Data.GetProperty("message").GetString()!.ShouldContain("before step 1");

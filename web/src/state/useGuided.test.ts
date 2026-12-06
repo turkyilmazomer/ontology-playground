@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   submitDecision: vi.fn(),
   revealSuggestion: vi.fn(),
   completeStep: vi.fn(),
+  addMetric: vi.fn(),
 }));
 vi.mock('../api/guided', async (importOriginal) => ({ ...(await importOriginal<object>()), ...api }));
 
@@ -106,5 +107,24 @@ describe('useGuided', () => {
     await act(() => result.current.skip());
 
     expect(result.current.error).toBe('This step is completed and read-only.');
+  });
+
+  it('adds a metric of the user\'s own and selects it', async () => {
+    api.fetchOverview.mockResolvedValue({ ...overview('nameConcepts'), currentStep: 'defineMetrics' });
+    api.fetchStep.mockResolvedValue({ ...view('defineMetrics', 'pending'), items: [] });
+    api.addMetric.mockResolvedValue({ targetId: 'custom-1' });
+    const { result } = renderHook(() => useGuided('s1', true, vi.fn()));
+    await waitFor(() => {
+      expect(result.current.step).not.toBeNull();
+    });
+
+    act(() => {
+      result.current.selectItem('__new-metric__');
+    });
+    expect(result.current.addingMetric).toBe(true);
+    await act(() => result.current.addMetric({ label: 'Rows', description: null, grain: 'Track', expression: 'COUNT(*)', format: 'number' }));
+
+    expect(api.addMetric).toHaveBeenCalledWith('s1', expect.objectContaining({ label: 'Rows' }));
+    expect(result.current.addingMetric).toBe(false);
   });
 });

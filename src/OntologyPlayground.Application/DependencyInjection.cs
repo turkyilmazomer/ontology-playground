@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using OntologyPlayground.Application.Guided;
+using OntologyPlayground.Application.KnowledgeGraph;
 using OntologyPlayground.Application.Llm;
 using OntologyPlayground.Application.Suggestions;
 using OntologyPlayground.Application.Pipeline;
@@ -15,9 +16,28 @@ public static class DependencyInjection
     /// <param name="services">The service collection.</param>
     /// <param name="settings">Pipeline settings.</param>
     /// <param name="policy">Suggestion policy per step (defaults to AI-first at 0.6).</param>
+    /// <param name="knowledgeGraph">Knowledge graph limits (defaults to 200,000 triples).</param>
+    /// <param name="guard">SQL guard limits (defaults to 2 seconds and 500 rows).</param>
     /// <returns>The same service collection.</returns>
-    public static IServiceCollection AddApplication(this IServiceCollection services, PipelineSettings settings, SuggestionPolicySettings? policy = null)
+    public static IServiceCollection AddApplication(
+        this IServiceCollection services,
+        PipelineSettings settings,
+        SuggestionPolicySettings? policy = null,
+        KnowledgeGraphSettings? knowledgeGraph = null,
+        SqlGuardSettings? guard = null)
     {
+        services.AddSingleton(knowledgeGraph ?? KnowledgeGraphSettings.Default);
+        services.AddSingleton(guard ?? SqlGuardSettings.Default);
+        services.AddScoped<GuidedDataAccess>();
+        services.AddScoped<KnowledgeGraphAdapters>();
+        services.AddScoped<KnowledgeGraphService>();
+        services.AddScoped<CheckMetric>();
+        services.AddScoped<AddMetric>();
+        services.AddScoped<GetKnowledgeGraph>();
+        services.AddScoped<GetQualityReport>();
+        services.AddScoped<GetInstances>();
+        services.AddScoped<ExplainInference>();
+        services.AddScoped<GetKnowledgeGraphArtifact>();
         services.AddSingleton(settings);
         services.AddSingleton(policy ?? SuggestionPolicySettings.Default);
         services.AddSingleton(TimeProvider.System);
