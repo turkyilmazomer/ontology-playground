@@ -3,7 +3,6 @@ using Microsoft.Extensions.Options;
 using OntologyPlayground.Domain.Guided;
 using OntologyPlayground.Domain.Ontology;
 using OntologyPlayground.Infrastructure.Samples;
-using OntologyPlayground.Infrastructure.Sqlite;
 using OntologyPlayground.Infrastructure.Tests.Fixtures;
 using OntologyPlayground.Tests.Shared;
 
@@ -21,9 +20,10 @@ public sealed class FileWalkthroughRepositoryTests
     }
 
     [Theory]
+    [InlineData("aero", 10, 9, 13)]
     [InlineData("chinook", 11, 10, 10)]
     [InlineData("northwind", 13, 11, 11)]
-    public void Loads_both_walkthroughs_with_an_intro_per_step(string sampleId, int classify, int name, int relationships)
+    public void Loads_every_walkthrough_with_an_intro_per_step(string sampleId, int classify, int name, int relationships)
     {
         var walkthrough = _repository.Find(sampleId).ShouldNotBeNull();
 
@@ -36,7 +36,7 @@ public sealed class FileWalkthroughRepositoryTests
     public async Task Following_the_walkthrough_meets_exactly_its_items_and_satisfies_every_assumption(string sampleId)
     {
         var walkthrough = _repository.Find(sampleId).ShouldNotBeNull();
-        var schema = await new SqliteSchemaReader().ReadAsync(SampleDatabases.Ingested(sampleId), TestContext.Current.CancellationToken);
+        var schema = await WalkthroughSchemas.ReadAsync(sampleId, TestContext.Current.CancellationToken);
 
         var state = GuidedPaths.FollowWalkthrough(schema, walkthrough);
 
@@ -56,6 +56,16 @@ public sealed class FileWalkthroughRepositoryTests
         expected.Name.ShouldBe("reportsTo");
         expected.Characteristics.ShouldBe([PropertyCharacteristic.Functional]);
         expected.InferChain.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Parses_the_link_table_answer_with_its_inverse()
+    {
+        var expected = _repository.Find("aero")!.Find(GuidedStepKind.DefineRelationships, "CRW_ASG")!.Expected.Relationship!;
+
+        expected.Name.ShouldBe("crewedBy");
+        expected.Inverse.ShouldBe("worksOn");
+        expected.Characteristics.ShouldBeEmpty();
     }
 
     [Fact]

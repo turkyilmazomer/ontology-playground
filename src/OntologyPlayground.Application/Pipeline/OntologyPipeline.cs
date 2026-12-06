@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Logging;
 using OntologyPlayground.Application.Ingest;
+using OntologyPlayground.Application.Llm;
 using OntologyPlayground.Application.Ports;
 using OntologyPlayground.Application.Sessions;
 using OntologyPlayground.Domain.Ontology;
+using OntologyPlayground.Domain.Suggestions;
 
 namespace OntologyPlayground.Application.Pipeline;
 
@@ -76,7 +78,7 @@ public sealed partial class OntologyPipeline(
             },
             result => ("profiles", Counts(("columns", result.Sum(table => table.Columns.Count)))));
 
-        var schema = await run.StageAsync(
+        var inferredSchema = await run.StageAsync(
             PipelineStage.ForeignKeyInference,
             async () =>
             {
@@ -86,6 +88,12 @@ public sealed partial class OntologyPipeline(
                 return extended;
             },
             extended => ("foreignKeys", Counts(("inferredForeignKeys", extended.ForeignKeys.Count(foreignKey => foreignKey.IsInferred)))));
+
+        var suggestions = await run.StageAsync(
+            PipelineStage.Suggestions,
+            () => LoadSuggestionsAsync(workspace, database, new SessionSchema(inferredSchema, profiles), cancellationToken),
+            result => ("suggestions", Counts(("aiTables", result.Tables), ("aiReferences", result.Accepted))));
+        var schema = suggestions.Schema;
 
         var ontology = await run.StageAsync(
             PipelineStage.DirectMapping,
@@ -109,6 +117,26 @@ public sealed partial class OntologyPipeline(
                 return turtle;
             },
             turtle => ("turtle", Counts(("characters", turtle.Length))));
+    }
+
+    private async Task<(Domain.Schema.SchemaModel Schema, int Tables, int Accepted)> LoadSuggestionsAsync(
+        SessionWorkspace workspace,
+        IngestedDatabase database,
+        SessionSchema current,
+        CancellationToken cancellationToken)
+    {
+        var set = workspace.SampleId is null
+            ? null
+            : await adapters.Precomputed.FindAsync(workspace.SampleId, LlmDataPolicy.Full, cancellationToken);
+        if (set is null)
+        {
+            return (current.Schema, 0, 0);
+        }
+
+        var (updated, accepted) = await LlmSchemaUpdater.ApplyAsync(current, set, database, adapters.ForeignKeyInferrer, cancellationToken);
+        await store.WriteArtifactAsync(workspace.Id, SessionArtifact.Schema, updated, cancellationToken);
+        await store.WriteArtifactAsync(workspace.Id, SessionArtifact.Suggestions, set, cancellationToken);
+        return (updated.Schema, set.Tables.Count, accepted);
     }
 
     private async Task FailAsync(Run run, string message, CancellationToken cancellationToken)

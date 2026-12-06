@@ -18,6 +18,7 @@
   <ItemGroup>
     <Compile Include="..\Shared\ArchitectureAssertions.cs" Link="Shared\ArchitectureAssertions.cs" />
     <Compile Include="..\Shared\RepositoryPaths.cs" Link="Shared\RepositoryPaths.cs" />
+    <Compile Include="..\Shared\FakeLlm.cs" Link="Shared\FakeLlm.cs" />
     <Compile Include="..\OntologyPlayground.Domain.Tests\Fixtures\MusicSchema.cs" Link="Fixtures\MusicSchema.cs" />
     <Compile Include="..\OntologyPlayground.Domain.Tests\Fixtures\Answers.cs" Link="Fixtures\Answers.cs" />
   </ItemGroup>

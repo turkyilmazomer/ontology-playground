@@ -1,0 +1,1271 @@
+{
+  "run": {
+    "provider": "Anthropic",
+    "requestedModel": "claude-sonnet-5-5",
+    "servedModels": [
+      "claude-sonnet-5-5"
+    ],
+    "promptVersion": "m3-v1",
+    "dataPolicy": "Full",
+    "generatedAt": "2026-12-06T10:54:31.022445+00:00",
+    "databaseChecksum": "d93b5fd9d839ac3a4f36d4fbc6d54ee527c1f16aaf950297783d7006a5c198a5",
+    "inputTokens": 103518,
+    "outputTokens": 20347
+  },
+  "tables": [
+    {
+      "table": "Categories",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Enumeration",
+        "confidence": 0.6,
+        "rationale": "Small, stable list of 8 product categories that Products use to classify their rows, though it carries a description and picture, which makes it borderline with a concept.",
+        "evidence": [
+          {
+            "kind": "referencedBy",
+            "description": "Products.CategoryID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CategoryName",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Description",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Product Category",
+          "description": "A classification group for products, such as Beverages or Seafood, with a description and picture.",
+          "synonyms": [
+            "Category",
+            "Product Group",
+            "Product Type"
+          ],
+          "columnLabels": {
+            "CategoryID": "Category ID",
+            "CategoryName": "Category Name",
+            "Description": "Description",
+            "Picture": "Picture"
+          }
+        },
+        "confidence": 0.85,
+        "rationale": "Category names and descriptions describe groupings of food products, which Products reference through CategoryID.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "CategoryName",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Description",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Products.CategoryID",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "CustomerDemographics",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Enumeration",
+        "confidence": 0.6,
+        "rationale": "Table holds a type code and a description, and is used by CustomerCustomerDemo to classify customers. It has no rows, so the evidence is structural only.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "CustomerTypeID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CustomerDesc",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "CustomerCustomerDemo.CustomerTypeID",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Customer Demographic",
+          "description": "A classification of customers by demographic type, with a description of that type.",
+          "synonyms": [
+            "Customer Type",
+            "Customer Segment",
+            "Customer Category"
+          ],
+          "columnLabels": {
+            "CustomerTypeID": "Customer Type ID",
+            "CustomerDesc": "Customer Type Description"
+          }
+        },
+        "confidence": 0.65,
+        "rationale": "The key is CustomerTypeID and the description column describes the type. The link table CustomerCustomerDemo assigns these types to customers.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "CustomerDemographics",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CustomerTypeID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CustomerDesc",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "CustomerCustomerDemo",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Customers",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.97,
+        "rationale": "Customers has its own attributes (company, contact, address, phone) and is referenced by Orders as a business entity.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "Customers.CompanyName",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Customers.ContactName",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Orders.CustomerID",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Customer",
+          "description": "A company that buys products from the business by placing orders.",
+          "synonyms": [
+            "Client",
+            "Buyer",
+            "Account"
+          ],
+          "columnLabels": {
+            "CustomerID": "Customer ID",
+            "CompanyName": "Company name",
+            "ContactName": "Contact name",
+            "ContactTitle": "Contact title",
+            "Address": "Street address",
+            "City": "City",
+            "Region": "Region",
+            "PostalCode": "Postal code",
+            "Country": "Country",
+            "Phone": "Phone number",
+            "Fax": "Fax number"
+          }
+        },
+        "confidence": 0.95,
+        "rationale": "Table name and columns describe companies with contacts and addresses who place orders.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "Customers",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Customers.CompanyName",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Orders.CustomerID",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "CustomerCustomerDemo",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "LinkTable",
+        "confidence": 0.95,
+        "rationale": "The primary key is made of two foreign keys, to Customers and CustomerDemographics, and the table has no attributes of its own. It only connects customers to demographic types.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "CustomerCustomerDemo.CustomerID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CustomerCustomerDemo.CustomerTypeID",
+            "value": null
+          },
+          {
+            "kind": "foreignKey",
+            "description": "CustomerCustomerDemo.CustomerID",
+            "value": null
+          },
+          {
+            "kind": "foreignKey",
+            "description": "CustomerCustomerDemo.CustomerTypeID",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Customer Demographic Assignment",
+          "description": "Associates a customer with a customer demographic type that classifies it.",
+          "synonyms": [
+            "Customer Demographic Link",
+            "Customer Segment Membership"
+          ],
+          "columnLabels": {
+            "CustomerID": "Customer",
+            "CustomerTypeID": "Customer Demographic Type"
+          }
+        },
+        "confidence": 0.85,
+        "rationale": "The table links Customers to CustomerDemographics and has no other columns.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "CustomerCustomerDemo",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Customers",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "CustomerDemographics",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "CustomerCustomerDemo",
+          "proposal": {
+            "value": {
+              "name": "hasDemographic",
+              "direction": "Forward",
+              "characteristics": [],
+              "inferChain": false,
+              "inverse": "isDemographicOf"
+            },
+            "confidence": 0.85,
+            "rationale": "As a link table, it expresses a many-to-many relationship: a Customer hasDemographic a CustomerDemographic. A customer can have several demographic types and a demographic type can apply to many customers.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "CustomerCustomerDemo.CustomerID",
+                "value": null
+              },
+              {
+                "kind": "foreignKey",
+                "description": "CustomerCustomerDemo.CustomerTypeID",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Employees",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.97,
+        "rationale": "Employees has its own personal and job attributes, a single-column key, and is referenced by Orders and EmployeeTerritories.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "Employees.EmployeeID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Employees.Title",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Orders.EmployeeID",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "EmployeeTerritories.EmployeeID",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Employee",
+          "description": "A person employed by the company, who handles orders and is assigned to sales territories.",
+          "synonyms": [
+            "Staff member",
+            "Worker",
+            "Salesperson",
+            "Personnel"
+          ],
+          "columnLabels": {
+            "EmployeeID": "Employee ID",
+            "LastName": "Last name",
+            "FirstName": "First name",
+            "Title": "Job title",
+            "TitleOfCourtesy": "Courtesy title",
+            "BirthDate": "Birth date",
+            "HireDate": "Hire date",
+            "Address": "Street address",
+            "City": "City",
+            "Region": "Region",
+            "PostalCode": "Postal code",
+            "Country": "Country",
+            "HomePhone": "Home phone",
+            "Extension": "Phone extension",
+            "Photo": "Photo",
+            "Notes": "Biographical notes",
+            "ReportsTo": "Manager",
+            "PhotoPath": "Photo path"
+          }
+        },
+        "confidence": 0.95,
+        "rationale": "The columns describe a person\u0027s name, title, birth and hire dates, contact details and manager, and Orders refers to employees.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "Employees.FirstName",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Employees.HireDate",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Employees.ReportsTo",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Orders",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "Employees.ReportsTo",
+          "proposal": {
+            "value": {
+              "name": "reportsTo",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": true,
+              "inverse": "managerOf"
+            },
+            "confidence": 0.95,
+            "rationale": "ReportsTo references EmployeeID in the same table, so each employee has at most one direct manager, and the reporting line forms a chain.",
+            "evidence": [
+              {
+                "kind": "column",
+                "description": "Employees.ReportsTo",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "Employees.EmployeeID",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Regions",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Enumeration",
+        "confidence": 0.8,
+        "rationale": "Tiny, stable list of 4 region names that Territories uses to classify its rows; it has only an id and a description.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "Regions.RegionDescription",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Territories.RegionID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Regions.RegionID",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Region",
+          "description": "A broad geographic sales region (Eastern, Northern, Southern, Western) into which territories are grouped.",
+          "synonyms": [
+            "Sales Region",
+            "Geographic Region",
+            "Area"
+          ],
+          "columnLabels": {
+            "RegionID": "Region ID",
+            "RegionDescription": "Region Name"
+          }
+        },
+        "confidence": 0.85,
+        "rationale": "Table holds four region names and is referenced by Territories to group them.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "Regions.RegionDescription",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Territories",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Shippers",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.85,
+        "rationale": "Shippers are business entities (carrier companies) with their own attributes (name, phone). Only 3 rows, but it has descriptive attributes rather than being a pure code list, and Orders reference it as the carrier.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "Shippers.CompanyName",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Shippers.Phone",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Orders.ShipVia",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Shipper",
+          "description": "A carrier company that delivers customer orders, with its name and contact phone number.",
+          "synonyms": [
+            "Carrier",
+            "Shipping company",
+            "Freight carrier",
+            "Delivery company"
+          ],
+          "columnLabels": {
+            "ShipperID": "Shipper ID",
+            "CompanyName": "Company name",
+            "Phone": "Phone number"
+          }
+        },
+        "confidence": 0.9,
+        "rationale": "CompanyName and Phone describe a shipping company; Orders.ShipVia points to it as the delivery method.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "Shippers.CompanyName",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Shippers.Phone",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Orders.ShipVia",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Orders",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.97,
+        "rationale": "Orders is a business transaction entity with its own attributes (dates, freight, shipping address) and is referenced by Order Details.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "Orders.OrderDate",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Orders.Freight",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Order Details.OrderID",
+            "value": null
+          },
+          {
+            "kind": "foreignKey",
+            "description": "Orders.CustomerID",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Order",
+          "description": "A customer\u0027s purchase order handled by an employee and shipped via a shipper to a destination address.",
+          "synonyms": [
+            "Sales Order",
+            "Purchase Order",
+            "Customer Order"
+          ],
+          "columnLabels": {
+            "OrderID": "Order ID",
+            "CustomerID": "Customer",
+            "EmployeeID": "Sales Employee",
+            "OrderDate": "Order Date",
+            "RequiredDate": "Required Date",
+            "ShippedDate": "Shipped Date",
+            "ShipVia": "Shipper",
+            "Freight": "Freight Cost",
+            "ShipName": "Ship-To Name",
+            "ShipAddress": "Ship-To Address",
+            "ShipCity": "Ship-To City",
+            "ShipRegion": "Ship-To Region",
+            "ShipPostalCode": "Ship-To Postal Code",
+            "ShipCountry": "Ship-To Country"
+          }
+        },
+        "confidence": 0.95,
+        "rationale": "Table holds one row per order with order, required and shipped dates, freight and ship-to details, and links to customer, employee and shipper.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "Orders",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Orders.OrderDate",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Orders.ShippedDate",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Order Details.OrderID",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "Orders.CustomerID",
+          "proposal": {
+            "value": {
+              "name": "placedBy",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "placed"
+            },
+            "confidence": 0.93,
+            "rationale": "Each order has exactly one customer (CustomerID never null); a customer can have many orders.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "Orders.CustomerID",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "Orders.CustomerID",
+                "value": null
+              }
+            ]
+          }
+        },
+        {
+          "targetId": "Orders.EmployeeID",
+          "proposal": {
+            "value": {
+              "name": "handledBy",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "handled"
+            },
+            "confidence": 0.9,
+            "rationale": "Each order is handled by one employee (EmployeeID never null).",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "Orders.EmployeeID",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "Orders.EmployeeID",
+                "value": null
+              }
+            ]
+          }
+        },
+        {
+          "targetId": "Orders.ShipVia",
+          "proposal": {
+            "value": {
+              "name": "shippedVia",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "shipped"
+            },
+            "confidence": 0.93,
+            "rationale": "Each order uses one shipper (ShipVia, 3 distinct values).",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "Orders.ShipVia",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "Orders.ShipVia",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Suppliers",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.95,
+        "rationale": "Suppliers has its own attributes (company, contact, address) and a single-column primary key. Products reference it, so it is a business entity rather than a link table or enumeration.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "SupplierID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CompanyName",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Products.SupplierID",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Supplier",
+          "description": "A company that supplies products, with contact person and address details.",
+          "synonyms": [
+            "Vendor",
+            "Provider",
+            "Producer"
+          ],
+          "columnLabels": {
+            "SupplierID": "Supplier ID",
+            "CompanyName": "Company Name",
+            "ContactName": "Contact Name",
+            "ContactTitle": "Contact Title",
+            "Address": "Street Address",
+            "City": "City",
+            "Region": "Region",
+            "PostalCode": "Postal Code",
+            "Country": "Country",
+            "Phone": "Phone Number",
+            "Fax": "Fax Number",
+            "HomePage": "Home Page"
+          }
+        },
+        "confidence": 0.93,
+        "rationale": "The table holds one row per supplying company and Products reference it through SupplierID.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "Suppliers",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CompanyName",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Products.SupplierID",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Products",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.97,
+        "rationale": "Products has its own attributes (name, price, stock levels) and is referenced by order lines; it is not a link table or a short list of values.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "Products.ProductName",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Products.UnitPrice",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Order Details.ProductID",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Product",
+          "description": "An item the company sells, with its price, packaging, stock levels and discontinued status, supplied by a supplier and classified in a category.",
+          "synonyms": [
+            "Item",
+            "Merchandise",
+            "Good",
+            "SKU"
+          ],
+          "columnLabels": {
+            "ProductID": "Product ID",
+            "ProductName": "Product Name",
+            "SupplierID": "Supplier",
+            "CategoryID": "Category",
+            "QuantityPerUnit": "Quantity Per Unit",
+            "UnitPrice": "Unit Price",
+            "UnitsInStock": "Units In Stock",
+            "UnitsOnOrder": "Units On Order",
+            "ReorderLevel": "Reorder Level",
+            "Discontinued": "Discontinued Flag"
+          }
+        },
+        "confidence": 0.95,
+        "rationale": "Table holds one row per distinct sellable item with descriptive and inventory attributes.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "Products",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Products.ProductName",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Products.SupplierID",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "Products.CategoryID",
+          "proposal": {
+            "value": {
+              "name": "belongsToCategory",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "categorizes"
+            },
+            "confidence": 0.93,
+            "rationale": "Each product has a single category via CategoryID; 8 distinct category values.",
+            "evidence": [
+              {
+                "kind": "column",
+                "description": "Products.CategoryID",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "Categories",
+                "value": null
+              }
+            ]
+          }
+        },
+        {
+          "targetId": "Products.SupplierID",
+          "proposal": {
+            "value": {
+              "name": "suppliedBy",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "supplies"
+            },
+            "confidence": 0.94,
+            "rationale": "Each product has one supplier via SupplierID; 29 suppliers across 77 products.",
+            "evidence": [
+              {
+                "kind": "column",
+                "description": "Products.SupplierID",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "Suppliers",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Order Details",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.6,
+        "rationale": "The key is two foreign keys (OrderID, ProductID), but the table also has its own attributes (UnitPrice, Quantity, Discount), so it is an order line item concept and not a pure link table.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "Order Details.OrderID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Order Details.ProductID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Order Details.UnitPrice",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Order Details.Quantity",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Order Details.Discount",
+            "value": null
+          },
+          {
+            "kind": "foreignKey",
+            "description": "Order Details.OrderID",
+            "value": null
+          },
+          {
+            "kind": "foreignKey",
+            "description": "Order Details.ProductID",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Order Line Item",
+          "description": "A line of an order stating the product ordered, its price, quantity and discount.",
+          "synonyms": [
+            "Order Detail",
+            "Order Line",
+            "Line Item"
+          ],
+          "columnLabels": {
+            "OrderID": "Order ID",
+            "ProductID": "Product ID",
+            "UnitPrice": "Unit Price",
+            "Quantity": "Quantity",
+            "Discount": "Discount Rate"
+          }
+        },
+        "confidence": 0.85,
+        "rationale": "Each row is one product on one order with price, quantity and discount attributes.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "Order Details",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Order Details.Quantity",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Order Details.UnitPrice",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Orders",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Products",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "Order Details.OrderID",
+          "proposal": {
+            "value": {
+              "name": "belongsToOrder",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "hasLineItem"
+            },
+            "confidence": 0.9,
+            "rationale": "Each line item references exactly one order.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "Order Details.OrderID",
+                "value": null
+              }
+            ]
+          }
+        },
+        {
+          "targetId": "Order Details.ProductID",
+          "proposal": {
+            "value": {
+              "name": "forProduct",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "appearsOnLineItem"
+            },
+            "confidence": 0.9,
+            "rationale": "Each line item references exactly one product.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "Order Details.ProductID",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Territories",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.9,
+        "rationale": "Territories is a business entity with its own identifier and description, and it belongs to a region. It is referenced by the EmployeeTerritories link table, but it is not a short classification list.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "Territories.TerritoryDescription",
+            "value": null
+          },
+          {
+            "kind": "foreignKey",
+            "description": "Territories.RegionID",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "EmployeeTerritories.TerritoryID",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Territory",
+          "description": "A named sales area, identified by a code, that belongs to a region and is assigned to employees.",
+          "synonyms": [
+            "Sales Territory",
+            "Sales Area",
+            "District"
+          ],
+          "columnLabels": {
+            "TerritoryID": "Territory ID",
+            "TerritoryDescription": "Territory Name",
+            "RegionID": "Region ID"
+          }
+        },
+        "confidence": 0.9,
+        "rationale": "The table holds territory codes and city-style descriptions, and each row points to a region.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "Territories.TerritoryID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Territories.TerritoryDescription",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Regions",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "Territories.RegionID",
+          "proposal": {
+            "value": {
+              "name": "belongsToRegion",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "includesTerritory"
+            },
+            "confidence": 0.92,
+            "rationale": "Each territory has exactly one RegionID, which is a declared foreign key to Regions, so the relationship is functional.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "Territories.RegionID",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "Territories.RegionID",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "EmployeeTerritories",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "LinkTable",
+        "confidence": 0.97,
+        "rationale": "The composite primary key consists of two declared foreign keys, to Employees and Territories, and the table has no other attributes.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "EmployeeTerritories.EmployeeID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "EmployeeTerritories.TerritoryID",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Employees",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Territories",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Employee Territory Assignment",
+          "description": "Assigns an employee to a sales territory they cover, so employees and territories form a many-to-many relationship.",
+          "synonyms": [
+            "Employee Territory",
+            "Territory Assignment",
+            "Employee Coverage Area"
+          ],
+          "columnLabels": {
+            "EmployeeID": "Employee",
+            "TerritoryID": "Territory"
+          }
+        },
+        "confidence": 0.9,
+        "rationale": "The table pairs employees with territories and contains nothing else.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "EmployeeTerritories",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Employees",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Territories",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "EmployeeTerritories",
+          "proposal": {
+            "value": {
+              "name": "coversTerritory",
+              "direction": "Forward",
+              "characteristics": [],
+              "inferChain": false,
+              "inverse": "isCoveredBy"
+            },
+            "confidence": 0.85,
+            "rationale": "As a link table, it connects Employees to Territories. An employee covers many territories and a territory can have several employees, so the relationship is not functional.",
+            "evidence": [
+              {
+                "kind": "column",
+                "description": "EmployeeTerritories.EmployeeID",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "EmployeeTerritories.TerritoryID",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "Employees",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "Territories",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    }
+  ]
+}

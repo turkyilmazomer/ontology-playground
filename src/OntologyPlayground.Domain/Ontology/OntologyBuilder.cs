@@ -37,7 +37,7 @@ public static class OntologyBuilder
         var classes = tables.Select(table => BuildClass(table, classIds[table.Name], guided)).ToList();
         var dataProperties = tables.SelectMany(table => table.Columns.Select(column => new OntDataProperty(
                 minter.ForDataProperty(classIds[table.Name], column.Name),
-                column.Name,
+                ColumnLabel(guided, table, column),
                 classIds[table.Name],
                 table.Name,
                 column.Name,
@@ -67,6 +67,13 @@ public static class OntologyBuilder
         state.Find(GuidedStepKind.NameConcepts, table.Name)?.Provenance
         ?? state.Find(GuidedStepKind.ClassifyTables, table.Name)?.Provenance
         ?? Provenance.Direct(new Evidence("table", $"Table '{table.Name}' with {table.Columns.Count} columns."));
+
+    private static string ColumnLabel(GuidedSessionState state, TableInfo table, ColumnInfo column) =>
+        state.NameOf(table.Name)?.ColumnLabels is { } labels
+        && labels.TryGetValue(column.Name, out var label)
+        && !string.IsNullOrWhiteSpace(label)
+            ? label.Trim()
+            : column.Name;
 
     private static string DescribeType(ColumnInfo column) =>
         column.DeclaredType.Length == 0 ? "no declared type" : column.DeclaredType;

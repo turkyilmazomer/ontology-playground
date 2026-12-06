@@ -33,7 +33,10 @@ export function SamplePicker({ samples, error, onSelect }: SamplePickerProps) {
               }}
               aria-label={t('samples.open', { title: sample.title })}
             >
-              <span className="sample-card__title">{sample.title}</span>
+              <span className="sample-card__title">
+                {sample.title}
+                {sample.synthetic && <span className="badge badge--muted"> {t('samples.synthetic')}</span>}
+              </span>
               <span className="sample-card__description">{sample.description}</span>
               <span className="sample-card__license">
                 {t('samples.license', { license: sample.license, attribution: sample.attribution })}

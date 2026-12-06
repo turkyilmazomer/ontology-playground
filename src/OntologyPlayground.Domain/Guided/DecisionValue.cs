@@ -16,7 +16,12 @@ public enum RelationshipDirection
 /// <param name="Label">Business label.</param>
 /// <param name="Description">Optional one-sentence description.</param>
 /// <param name="Synonyms">Other words for the concept.</param>
-public sealed record NameValue(string Label, string? Description, IReadOnlyList<string> Synonyms);
+/// <param name="ColumnLabels">Optional readable labels for columns ("Use as attribute labels"); not scored.</param>
+public sealed record NameValue(
+    string Label,
+    string? Description,
+    IReadOnlyList<string> Synonyms,
+    IReadOnlyDictionary<string, string>? ColumnLabels = null);
 
 /// <summary>A step 3 answer.</summary>
 /// <param name="Name">Relationship name (becomes the property's local name).</param>

@@ -5,8 +5,9 @@ import type { Sample } from '../api/types';
 import { SamplePicker } from './SamplePicker';
 
 const samples: Sample[] = [
-  { id: 'chinook', title: 'Chinook', description: 'Music store', license: 'MIT', attribution: 'Luis Rocha' },
-  { id: 'northwind', title: 'Northwind', description: 'Trading company', license: 'MIT', attribution: 'JP White' },
+  { id: 'chinook', title: 'Chinook', description: 'Music store', license: 'MIT', attribution: 'Luis Rocha', synthetic: false },
+  { id: 'northwind', title: 'Northwind', description: 'Trading company', license: 'MIT', attribution: 'JP White', synthetic: false },
+  { id: 'aero', title: 'Aero', description: 'Airline', license: 'Apache-2.0', attribution: 'Generated', synthetic: true },
 ];
 
 describe('SamplePicker', () => {
@@ -16,8 +17,10 @@ describe('SamplePicker', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Open Northwind' }));
 
-    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.getAllByRole('button')).toHaveLength(3);
     expect(screen.getByText('MIT · Luis Rocha')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Aero' })).toHaveTextContent('Synthetic data');
+    expect(screen.getByRole('button', { name: 'Open Chinook' })).not.toHaveTextContent('Synthetic data');
     expect(onSelect).toHaveBeenCalledWith(samples[1]);
   });
 

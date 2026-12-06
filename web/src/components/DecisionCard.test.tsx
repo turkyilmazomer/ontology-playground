@@ -35,6 +35,9 @@ function revealed(reveal: Partial<ItemReveal>): ItemReveal {
     suggestionMatch: { isMatch: false, fields: [{ field: 'role', matched: false, missing: [], unexpected: [] }] },
     walkthrough: null,
     warnings: [],
+    llmSuggestion: null,
+    llmMatch: null,
+    appliedSource: 'rule',
     ...reveal,
   };
 }
@@ -143,5 +146,52 @@ describe('DecisionCard', () => {
 
     expect(screen.getByLabelText(/Concept/)).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Show suggestion (skip)' })).not.toBeInTheDocument();
+  });
+
+  it('compares the rule and AI suggestions and marks the one that was applied', () => {
+    const aiProvenance = {
+      kind: 'llmSuggested' as const, confidence: 0.82, rationale: 'Only two references and no attributes.',
+      evidence: [{ kind: 'llm-model', description: 'claude-sonnet-5-5', value: null }, { kind: 'column', description: 'PlaylistId', value: null }],
+    };
+    const item: StepItem = {
+      ...tableItem,
+      status: 'skipped',
+      answer: { ...none, role: 'linkTable' },
+      reveal: revealed({
+        llmSuggestion: { id: 'a', step: 'classifyTables', targetId: 'PlaylistTrack', proposedValue: { ...none, role: 'linkTable' }, provenance: aiProvenance, rule: 'llm-model' },
+        llmMatch: { isMatch: true, fields: [{ field: 'role', matched: true, missing: [], unexpected: [] }] },
+        appliedSource: 'llm',
+      }),
+    };
+
+    render(<DecisionCard step="classifyTables" item={item} editable busy={false} error={null} onSubmit={vi.fn()} onSkip={vi.fn()} />);
+
+    expect(screen.getByText('Rules')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /AI \(claude-sonnet-5-5\)/ })).toHaveTextContent('applied');
+    expect(screen.getByText('Rules and AI agree.')).toBeInTheDocument();
+    expect(screen.getByText('confidence 0.82')).toBeInTheDocument();
+    expect(screen.getByText('column').closest('li')).toHaveTextContent('column PlaylistId');
+  });
+
+  it('offers AI column labels as attribute labels in step 2', async () => {
+    const onSubmit = vi.fn();
+    const aiName = { label: 'Scheduled Flight', description: null, synonyms: [], columnLabels: { DEP_STN: 'Departure airport' } };
+    const item: StepItem = {
+      ...tableItem,
+      targetId: 'FLT',
+      status: 'decided',
+      answer: { ...none, name: { label: 'Flight', description: null, synonyms: [] } },
+      reveal: revealed({
+        llmSuggestion: { id: 'a', step: 'nameConcepts', targetId: 'FLT', proposedValue: { ...none, name: aiName }, provenance: suggestedProvenance, rule: '' },
+        appliedSource: 'llm',
+      }),
+    };
+
+    render(<DecisionCard step="nameConcepts" item={item} editable busy={false} error={null} onSubmit={onSubmit} onSkip={vi.fn()} />);
+    expect(screen.getByText('Rules and AI disagree.')).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText('Use as attribute labels'));
+    await userEvent.click(screen.getByRole('button', { name: 'Update my answer' }));
+
+    expect(onSubmit).toHaveBeenCalledWith({ name: { label: 'Flight', description: null, synonyms: [], columnLabels: { DEP_STN: 'Departure airport' } } });
   });
 });

@@ -4,11 +4,12 @@ using OntologyPlayground.Application.Ports;
 using OntologyPlayground.Domain;
 using OntologyPlayground.Domain.Ontology;
 using OntologyPlayground.Domain.Schema;
+using OntologyPlayground.Domain.Suggestions;
 
 namespace OntologyPlayground.Application.Tests.Fakes;
 
 /// <summary>Configurable stand-ins for the pipeline's data ports.</summary>
-internal sealed class StubAdapters : IDatabaseIngestor, ISchemaReader, IProfiler, IForeignKeyInferrer, IOntologyProjector
+internal sealed class StubAdapters : IDatabaseIngestor, ISchemaReader, IProfiler, IForeignKeyInferrer, IOntologyProjector, IPrecomputedSuggestions
 {
     public static readonly SchemaModel Schema = new(
         [
@@ -29,7 +30,11 @@ internal sealed class StubAdapters : IDatabaseIngestor, ISchemaReader, IProfiler
 
     public Exception? ProfileFailure { get; init; }
 
-    public PipelineAdapters AsAdapters() => new(this, this, this, this, this);
+    public LlmSuggestionSet? Precomputed { get; init; }
+
+    public PipelineAdapters AsAdapters() => new(this, this, this, this, this, this);
+
+    public Task<LlmSuggestionSet?> FindAsync(string sampleId, LlmDataPolicy policy, CancellationToken cancellationToken) => Task.FromResult(Precomputed);
 
     public Task<IngestedDatabase> IngestAsync(string databasePath, CancellationToken cancellationToken) =>
         IngestFailure is null ? Task.FromResult(new IngestedDatabase(databasePath, 1024, 2)) : Task.FromException<IngestedDatabase>(IngestFailure);
@@ -43,6 +48,21 @@ internal sealed class StubAdapters : IDatabaseIngestor, ISchemaReader, IProfiler
 
     public Task<IReadOnlyList<ForeignKeyInfo>> InferAsync(IngestedDatabase database, SchemaModel schema, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ForeignKeyInfo>>([InferredAlbumArtist]);
+
+    public IReadOnlyList<ReferenceCandidate> ValidatedCandidates { get; private set; } = [];
+
+    public Task<IReadOnlyList<ForeignKeyInfo>> ValidateCandidatesAsync(IngestedDatabase database, SchemaModel schema, IReadOnlyList<ReferenceCandidate> candidates, CancellationToken cancellationToken)
+    {
+        ValidatedCandidates = candidates;
+        return Task.FromResult<IReadOnlyList<ForeignKeyInfo>>(
+            [.. candidates.Select(candidate => new ForeignKeyInfo(
+                ForeignKeyInfo.CreateId(candidate.FromTable, [candidate.FromColumn], candidate.ToTable, [candidate.ToColumn]),
+                candidate.FromTable,
+                [candidate.FromColumn],
+                candidate.ToTable,
+                [candidate.ToColumn],
+                new Provenance(ProvenanceKind.Inferred, 1, [new Evidence("llm-proposed", candidate.Rationale)], null)))]);
+    }
 
     public string ToTurtle(OntologyModel ontology) => $"# {ontology.Classes.Count} classes";
 }

@@ -153,7 +153,17 @@ export function useGuided(sessionId: string | null, ready: boolean, onOntologyCh
     [overview, setSelectedTarget, setViewedStep],
   );
 
+  /** Reloads the overview and the viewed step after changes made elsewhere (AI suggestions, Auto mode). */
+  const reload = useCallback(async () => {
+    if (!sessionId) return;
+    const loaded = await fetchOverview(sessionId);
+    setOverview(loaded);
+    const next = viewableStep(loaded);
+    if (next === viewedStep) await reloadStep();
+    else setViewedStep(next);
+  }, [sessionId, viewedStep, reloadStep, setViewedStep]);
+
   const selectedItem = step?.items.find((item) => item.targetId === selectedTarget) ?? null;
 
-  return { overview, step, selectedItem, busy, error, decide, skip, complete, selectStep, selectItem: setSelectedTarget };
+  return { overview, step, selectedItem, busy, error, decide, skip, complete, selectStep, selectItem: setSelectedTarget, reload };
 }

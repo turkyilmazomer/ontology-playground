@@ -1,0 +1,1115 @@
+{
+  "run": {
+    "provider": "Anthropic",
+    "requestedModel": "claude-opus-5-5",
+    "servedModels": [
+      "claude-opus-5-5"
+    ],
+    "promptVersion": "m3-v1",
+    "dataPolicy": "SchemaOnly",
+    "generatedAt": "2026-12-06T10:28:08.634018+00:00",
+    "databaseChecksum": "bdf635be69850bd3be09c9a2dbeef7ddfb80036bd3ef3381383cd03b61e4a61a",
+    "inputTokens": 72777,
+    "outputTokens": 15832
+  },
+  "tables": [
+    {
+      "table": "Artist",
+      "servedModel": "claude-opus-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.85,
+        "rationale": "Artist has its own key and a unique name attribute and is referenced by Album. It is a growing business entity rather than a short, stable classification list.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "ArtistId",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Name",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Album.ArtistId",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Artist",
+          "description": "A musical artist or band that is credited with recording albums.",
+          "synonyms": [
+            "Performer",
+            "Musician",
+            "Band",
+            "Recording Artist"
+          ],
+          "columnLabels": {
+            "ArtistId": "Artist ID",
+            "Name": "Artist Name"
+          }
+        },
+        "confidence": 0.9,
+        "rationale": "The table name and its Name column point to a performer entity, and the Album reference confirms the music context.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "Artist",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Album",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Album",
+      "servedModel": "claude-opus-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.95,
+        "rationale": "Album has its own surrogate key, a descriptive Title attribute and a reference to Artist, and Track references it, so it is a business entity rather than a link table or code list.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "AlbumId",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Title",
+            "value": null
+          },
+          {
+            "kind": "foreignKey",
+            "description": "Album.ArtistId",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Track.AlbumId",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Album",
+          "description": "A music album released by an artist and made up of tracks.",
+          "synonyms": [
+            "Record",
+            "Release",
+            "LP"
+          ],
+          "columnLabels": {
+            "AlbumId": "Album ID",
+            "Title": "Title",
+            "ArtistId": "Artist"
+          }
+        },
+        "confidence": 0.95,
+        "rationale": "The table name and Title column, together with its links to Artist and Track, indicate a music album.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "Album",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Title",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Artist",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Track",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "Album.ArtistId",
+          "proposal": {
+            "value": {
+              "name": "isRecordedBy",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "recorded"
+            },
+            "confidence": 0.9,
+            "rationale": "Each album holds exactly one non-null ArtistId that references Artist. Its distinct count is lower than the row count, so one artist can have many albums.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "Album.ArtistId",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "ArtistId",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Employee",
+      "servedModel": "claude-opus-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.95,
+        "rationale": "Employee has its own key and many descriptive attributes (names, title, dates, contact details) and is referenced by Customer.SupportRepId, so it is a business entity.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "EmployeeId",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Title",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "HireDate",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Customer.SupportRepId",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Employee",
+          "description": "A staff member of the company, with job title, hire date, contact details and reporting manager, who may act as a support representative for customers.",
+          "synonyms": [
+            "Staff Member",
+            "Worker",
+            "Support Representative"
+          ],
+          "columnLabels": {
+            "EmployeeId": "Employee ID",
+            "LastName": "Last Name",
+            "FirstName": "First Name",
+            "Title": "Job Title",
+            "ReportsTo": "Manager",
+            "BirthDate": "Birth Date",
+            "HireDate": "Hire Date",
+            "Address": "Address",
+            "City": "City",
+            "State": "State",
+            "Country": "Country",
+            "PostalCode": "Postal Code",
+            "Phone": "Phone Number",
+            "Fax": "Fax Number",
+            "Email": "Email Address"
+          }
+        },
+        "confidence": 0.93,
+        "rationale": "The table name and columns such as Title, HireDate and ReportsTo describe company personnel, and customers reference employees as support reps.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "Employee",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Title",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ReportsTo",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Customer.SupportRepId",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "Employee.ReportsTo",
+          "proposal": {
+            "value": {
+              "name": "reportsTo",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": true,
+              "inverse": "manages"
+            },
+            "confidence": 0.92,
+            "rationale": "ReportsTo is a declared self-reference to EmployeeId, giving each employee at most one direct manager; some nulls indicate the top of the hierarchy, and the chain forms a reporting line.",
+            "evidence": [
+              {
+                "kind": "column",
+                "description": "ReportsTo",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "EmployeeId",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Customer",
+      "servedModel": "claude-opus-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.97,
+        "rationale": "Customer has its own descriptive attributes (name, address, contact details), a single-column primary key, and is referenced by Invoice, so it is a business entity.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "CustomerId",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Email",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Invoice.CustomerId",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Customer",
+          "description": "A person or company that buys tracks and receives invoices, with contact details and an assigned support representative.",
+          "synonyms": [
+            "Client",
+            "Buyer",
+            "Purchaser"
+          ],
+          "columnLabels": {
+            "CustomerId": "Customer ID",
+            "FirstName": "First Name",
+            "LastName": "Last Name",
+            "Company": "Company",
+            "Address": "Address",
+            "City": "City",
+            "State": "State",
+            "Country": "Country",
+            "PostalCode": "Postal Code",
+            "Phone": "Phone",
+            "Fax": "Fax",
+            "Email": "Email",
+            "SupportRepId": "Support Representative"
+          }
+        },
+        "confidence": 0.95,
+        "rationale": "The table name and its contact and address columns indicate customers, and Invoice references it.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "Customer",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Company",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Invoice.CustomerId",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "Customer.SupportRepId",
+          "proposal": {
+            "value": {
+              "name": "isSupportedBy",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "supports"
+            },
+            "confidence": 0.92,
+            "rationale": "SupportRepId is a non-null declared foreign key to Employee, so each customer has exactly one assigned support employee.",
+            "evidence": [
+              {
+                "kind": "column",
+                "description": "SupportRepId",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "Employee",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Genre",
+      "servedModel": "claude-opus-5-5",
+      "role": {
+        "value": "Enumeration",
+        "confidence": 0.8,
+        "rationale": "Genre has only 25 rows with an id and a name. It has no other attributes, and Track uses it to classify its rows. That matches a short, stable list of allowed values.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "GenreId",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Name",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Track.GenreId",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Genre",
+          "description": "A musical genre used to classify tracks.",
+          "synonyms": [
+            "Music Genre",
+            "Style",
+            "Category"
+          ],
+          "columnLabels": {
+            "GenreId": "Genre ID",
+            "Name": "Genre Name"
+          }
+        },
+        "confidence": 0.9,
+        "rationale": "The table name is Genre, and it is referenced by Track.GenreId. In a music catalog this is the musical genre.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "Genre",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Track.GenreId",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Track",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Invoice",
+      "servedModel": "claude-opus-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.95,
+        "rationale": "Invoice has its own primary key and business attributes (date, billing address, total), and is referenced by InvoiceLine, so it is a business entity rather than a link or a lookup list.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "InvoiceId",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "InvoiceDate",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Total",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "InvoiceLine.InvoiceId",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Invoice",
+          "description": "A sales invoice billed to a customer on a given date, with billing address details and a total amount.",
+          "synonyms": [
+            "Bill",
+            "Sales Invoice",
+            "Order",
+            "Purchase"
+          ],
+          "columnLabels": {
+            "InvoiceId": "Invoice ID",
+            "CustomerId": "Customer",
+            "InvoiceDate": "Invoice Date",
+            "BillingAddress": "Billing Address",
+            "BillingCity": "Billing City",
+            "BillingState": "Billing State",
+            "BillingCountry": "Billing Country",
+            "BillingPostalCode": "Billing Postal Code",
+            "Total": "Total Amount"
+          }
+        },
+        "confidence": 0.93,
+        "rationale": "The table name together with the billing address columns, the Total column and the line items in InvoiceLine indicate a customer invoice.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "Invoice",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "BillingAddress",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Total",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "InvoiceLine",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "Invoice.CustomerId",
+          "proposal": {
+            "value": {
+              "name": "billedTo",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "hasInvoice"
+            },
+            "confidence": 0.94,
+            "rationale": "Each invoice has exactly one non-null CustomerId, which is a declared foreign key to Customer, so each invoice is billed to a single customer.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "Invoice.CustomerId",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "CustomerId",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "Customer",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "MediaType",
+      "servedModel": "claude-opus-5-5",
+      "role": {
+        "value": "Enumeration",
+        "confidence": 0.85,
+        "rationale": "The table has only an id and a name, and Track uses it to classify each track\u0027s media format. It is a short, stable list of allowed values.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "MediaTypeId",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Name",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Track.MediaTypeId",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Media Type",
+          "description": "A file or media format in which a track is encoded, such as an audio or video format.",
+          "synonyms": [
+            "Format",
+            "File Type",
+            "Media Format"
+          ],
+          "columnLabels": {
+            "MediaTypeId": "Media Type ID",
+            "Name": "Name"
+          }
+        },
+        "confidence": 0.85,
+        "rationale": "The table is named MediaType and is referenced by Track. That suggests it holds the encoding format of each track.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "MediaType",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "Track.MediaTypeId",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Playlist",
+      "servedModel": "claude-opus-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.85,
+        "rationale": "Playlist has its own surrogate key and a Name attribute, and PlaylistTrack references it. It is a user-curated collection of tracks rather than a fixed classification list, although it has only 18 rows.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "PlaylistId",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Name",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "PlaylistTrack.PlaylistId",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "PlaylistTrack",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Playlist",
+          "description": "A named collection of tracks grouped together for listening.",
+          "synonyms": [
+            "Track List",
+            "Mix",
+            "Collection"
+          ],
+          "columnLabels": {
+            "PlaylistId": "Playlist ID",
+            "Name": "Playlist Name"
+          }
+        },
+        "confidence": 0.9,
+        "rationale": "The table name and Name column, together with the PlaylistTrack link to Track, indicate a playlist of tracks.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "Playlist",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Name",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "PlaylistTrack",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "Track",
+      "servedModel": "claude-opus-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.95,
+        "rationale": "Track has its own primary key and many descriptive attributes (name, composer, duration, size, price). Other tables reference it.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "TrackId",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Name",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Milliseconds",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "InvoiceLine.TrackId",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "PlaylistTrack.TrackId",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Track",
+          "description": "A single piece of recorded music or media that belongs to an album, has a genre and media type, and is sold at a unit price.",
+          "synonyms": [
+            "Song",
+            "Recording",
+            "Audio Track"
+          ],
+          "columnLabels": {
+            "TrackId": "Track ID",
+            "Name": "Track Name",
+            "AlbumId": "Album",
+            "MediaTypeId": "Media Type",
+            "GenreId": "Genre",
+            "Composer": "Composer",
+            "Milliseconds": "Duration (ms)",
+            "Bytes": "File Size (bytes)",
+            "UnitPrice": "Unit Price"
+          }
+        },
+        "confidence": 0.93,
+        "rationale": "The table name plus its columns (Composer, Milliseconds, Bytes, AlbumId) point to a music track.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "Track",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Composer",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "AlbumId",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "UnitPrice",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "Track.AlbumId",
+          "proposal": {
+            "value": {
+              "name": "appearsOn",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "hasTrack"
+            },
+            "confidence": 0.95,
+            "rationale": "The declared reference AlbumId has no nulls, so each track belongs to exactly one album.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "Track.AlbumId",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "Album",
+                "value": null
+              }
+            ]
+          }
+        },
+        {
+          "targetId": "Track.GenreId",
+          "proposal": {
+            "value": {
+              "name": "hasGenre",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "classifiesTrack"
+            },
+            "confidence": 0.94,
+            "rationale": "The declared reference GenreId has no nulls, so each track has one genre.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "Track.GenreId",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "Genre",
+                "value": null
+              }
+            ]
+          }
+        },
+        {
+          "targetId": "Track.MediaTypeId",
+          "proposal": {
+            "value": {
+              "name": "hasMediaType",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "isMediaTypeOf"
+            },
+            "confidence": 0.94,
+            "rationale": "The declared reference MediaTypeId has no nulls, so each track has one media type.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "Track.MediaTypeId",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "MediaType",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "InvoiceLine",
+      "servedModel": "claude-opus-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.9,
+        "rationale": "InvoiceLine has its own surrogate key and its own attributes (UnitPrice, Quantity) beyond the two foreign keys, so it is a business thing (a line item) rather than a pure link table.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "InvoiceLineId",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "UnitPrice",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Quantity",
+            "value": null
+          },
+          {
+            "kind": "foreignKey",
+            "description": "InvoiceLine.InvoiceId",
+            "value": null
+          },
+          {
+            "kind": "foreignKey",
+            "description": "InvoiceLine.TrackId",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Invoice Line",
+          "description": "A single line item on an invoice that records the purchase of one track at a given unit price and quantity.",
+          "synonyms": [
+            "Line Item",
+            "Invoice Item",
+            "Sales Line",
+            "Order Line"
+          ],
+          "columnLabels": {
+            "InvoiceLineId": "Invoice Line ID",
+            "InvoiceId": "Invoice",
+            "TrackId": "Track",
+            "UnitPrice": "Unit Price",
+            "Quantity": "Quantity"
+          }
+        },
+        "confidence": 0.92,
+        "rationale": "The table name, the references to Invoice and Track, and the price and quantity columns indicate an invoice line item.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "InvoiceLine",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Invoice",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Track",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "Quantity",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "InvoiceLine.InvoiceId",
+          "proposal": {
+            "value": {
+              "name": "belongsToInvoice",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "hasLine"
+            },
+            "confidence": 0.92,
+            "rationale": "Each invoice line has exactly one non-null InvoiceId, while an invoice has many lines (412 distinct values across 2240 rows).",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "InvoiceLine.InvoiceId",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "InvoiceId",
+                "value": null
+              }
+            ]
+          }
+        },
+        {
+          "targetId": "InvoiceLine.TrackId",
+          "proposal": {
+            "value": {
+              "name": "purchasesTrack",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "purchasedIn"
+            },
+            "confidence": 0.9,
+            "rationale": "Each invoice line references exactly one track, and a track may be sold on several lines.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "InvoiceLine.TrackId",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "TrackId",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "PlaylistTrack",
+      "servedModel": "claude-opus-5-5",
+      "role": {
+        "value": "LinkTable",
+        "confidence": 0.97,
+        "rationale": "The composite primary key is made of two declared foreign keys, to Playlist and to Track, and the table has no other attributes.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "PlaylistId",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "TrackId",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Playlist",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Track",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Playlist Track",
+          "description": "Association recording which tracks are included in which playlists.",
+          "synonyms": [
+            "Playlist Entry",
+            "Playlist Membership",
+            "Playlist Item"
+          ],
+          "columnLabels": {
+            "PlaylistId": "Playlist",
+            "TrackId": "Track"
+          }
+        },
+        "confidence": 0.92,
+        "rationale": "The table name combines Playlist and Track, and the two key columns reference those tables.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "PlaylistTrack",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Playlist",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "Track",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "PlaylistTrack",
+          "proposal": {
+            "value": {
+              "name": "includesTrack",
+              "direction": "Forward",
+              "characteristics": [],
+              "inferChain": false,
+              "inverse": "includedInPlaylist"
+            },
+            "confidence": 0.9,
+            "rationale": "This is a many-to-many link from Playlist to Track. 14 distinct playlists and 3503 distinct tracks appear across 8715 rows, so each side has many counterparts.",
+            "evidence": [
+              {
+                "kind": "column",
+                "description": "PlaylistId",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "TrackId",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "Playlist",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "Track",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    }
+  ]
+}

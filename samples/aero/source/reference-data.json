@@ -1,0 +1,740 @@
+{
+  "_comment": "Input for `sample-builder seed-aero`. Airline, airport and aircraft type data are public reference data; registrations (suffixes), crew names, schedules and times are generated from the seed.",
+  "seed": 20260301,
+  "firstDate": "2026-03-01",
+  "days": 15,
+  "crewPerAirline": {
+    "chiefPilot": 1,
+    "chiefPurser": 1,
+    "captains": 5,
+    "firstOfficers": 8,
+    "cabinChiefs": 4,
+    "cabinAttendants": 11
+  },
+  "crewPerLeg": {
+    "captains": 1,
+    "firstOfficers": 1,
+    "cabin": 2
+  },
+  "blockMinutes": {
+    "domestic": [
+      55,
+      100
+    ],
+    "international": [
+      120,
+      245
+    ]
+  },
+  "loadFactor": [
+    0.6,
+    0.98
+  ],
+  "onTimeShare": 0.7,
+  "maxDelayMinutes": 120,
+  "delayCodes": [
+    "93",
+    "81",
+    "89",
+    "41",
+    "63",
+    "16",
+    "11",
+    "17",
+    "34",
+    "87"
+  ],
+  "aircraftStatus": [
+    {
+      "code": "ACT",
+      "description": "Active",
+      "weight": 85
+    },
+    {
+      "code": "MNT",
+      "description": "In maintenance",
+      "weight": 8
+    },
+    {
+      "code": "STO",
+      "description": "Stored",
+      "weight": 5
+    },
+    {
+      "code": "RET",
+      "description": "Retired",
+      "weight": 2
+    }
+  ],
+  "deliveryYears": [
+    2010,
+    2025
+  ],
+  "ranks": [
+    {
+      "code": "CPT",
+      "description": "Captain"
+    },
+    {
+      "code": "FO",
+      "description": "First Officer"
+    },
+    {
+      "code": "SP",
+      "description": "Senior Purser"
+    },
+    {
+      "code": "CC",
+      "description": "Cabin Chief"
+    },
+    {
+      "code": "CA",
+      "description": "Cabin Attendant"
+    }
+  ],
+  "airlines": [
+    {
+      "code": "TK",
+      "icao": "THY",
+      "name": "Turkish Airlines",
+      "country": "TR",
+      "hubs": [
+        "IST"
+      ],
+      "aircraft": 14,
+      "flights": 30,
+      "types": [
+        "A321",
+        "A21N",
+        "B738",
+        "B38M",
+        "A333",
+        "B77W",
+        "B789"
+      ],
+      "prefix": "TC-",
+      "suffix": 3
+    },
+    {
+      "code": "PC",
+      "icao": "PGT",
+      "name": "Pegasus Airlines",
+      "country": "TR",
+      "hubs": [
+        "SAW"
+      ],
+      "aircraft": 10,
+      "flights": 20,
+      "types": [
+        "A20N",
+        "A21N",
+        "A320"
+      ],
+      "prefix": "TC-",
+      "suffix": 3
+    },
+    {
+      "code": "VF",
+      "icao": "TKJ",
+      "name": "AJet",
+      "country": "TR",
+      "hubs": [
+        "ESB",
+        "SAW"
+      ],
+      "aircraft": 6,
+      "flights": 12,
+      "types": [
+        "A20N",
+        "A21N",
+        "B738"
+      ],
+      "prefix": "TC-",
+      "suffix": 3
+    },
+    {
+      "code": "XQ",
+      "icao": "SXS",
+      "name": "SunExpress",
+      "country": "TR",
+      "hubs": [
+        "AYT",
+        "ADB"
+      ],
+      "aircraft": 6,
+      "flights": 10,
+      "types": [
+        "B738",
+        "B38M"
+      ],
+      "prefix": "TC-",
+      "suffix": 3
+    },
+    {
+      "code": "LH",
+      "icao": "DLH",
+      "name": "Lufthansa",
+      "country": "DE",
+      "hubs": [
+        "FRA",
+        "MUC"
+      ],
+      "aircraft": 8,
+      "flights": 16,
+      "types": [
+        "A320",
+        "A321",
+        "A20N",
+        "A333"
+      ],
+      "prefix": "D-A",
+      "suffix": 3
+    },
+    {
+      "code": "KL",
+      "icao": "KLM",
+      "name": "KLM",
+      "country": "NL",
+      "hubs": [
+        "AMS"
+      ],
+      "aircraft": 6,
+      "flights": 12,
+      "types": [
+        "B738",
+        "E190",
+        "B789"
+      ],
+      "prefix": "PH-",
+      "suffix": 3
+    },
+    {
+      "code": "AF",
+      "icao": "AFR",
+      "name": "Air France",
+      "country": "FR",
+      "hubs": [
+        "CDG"
+      ],
+      "aircraft": 5,
+      "flights": 10,
+      "types": [
+        "A320",
+        "A21N",
+        "A333"
+      ],
+      "prefix": "F-H",
+      "suffix": 3
+    },
+    {
+      "code": "BA",
+      "icao": "BAW",
+      "name": "British Airways",
+      "country": "GB",
+      "hubs": [
+        "LHR"
+      ],
+      "aircraft": 5,
+      "flights": 10,
+      "types": [
+        "A320",
+        "A321",
+        "B77W"
+      ],
+      "prefix": "G-",
+      "suffix": 4
+    }
+  ],
+  "stations": [
+    {
+      "code": "IST",
+      "icao": "LTFM",
+      "name": "Istanbul Airport",
+      "city": "Istanbul",
+      "country": "TR",
+      "utcOffsetMinutes": 180
+    },
+    {
+      "code": "SAW",
+      "icao": "LTFJ",
+      "name": "Sabiha Gökçen International Airport",
+      "city": "Istanbul",
+      "country": "TR",
+      "utcOffsetMinutes": 180
+    },
+    {
+      "code": "ESB",
+      "icao": "LTAC",
+      "name": "Ankara Esenboğa Airport",
+      "city": "Ankara",
+      "country": "TR",
+      "utcOffsetMinutes": 180
+    },
+    {
+      "code": "ADB",
+      "icao": "LTBJ",
+      "name": "İzmir Adnan Menderes Airport",
+      "city": "İzmir",
+      "country": "TR",
+      "utcOffsetMinutes": 180
+    },
+    {
+      "code": "AYT",
+      "icao": "LTAI",
+      "name": "Antalya Airport",
+      "city": "Antalya",
+      "country": "TR",
+      "utcOffsetMinutes": 180
+    },
+    {
+      "code": "DLM",
+      "icao": "LTBS",
+      "name": "Dalaman Airport",
+      "city": "Dalaman",
+      "country": "TR",
+      "utcOffsetMinutes": 180
+    },
+    {
+      "code": "BJV",
+      "icao": "LTFE",
+      "name": "Milas-Bodrum Airport",
+      "city": "Bodrum",
+      "country": "TR",
+      "utcOffsetMinutes": 180
+    },
+    {
+      "code": "TZX",
+      "icao": "LTCG",
+      "name": "Trabzon Airport",
+      "city": "Trabzon",
+      "country": "TR",
+      "utcOffsetMinutes": 180
+    },
+    {
+      "code": "GZT",
+      "icao": "LTAJ",
+      "name": "Gaziantep Airport",
+      "city": "Gaziantep",
+      "country": "TR",
+      "utcOffsetMinutes": 180
+    },
+    {
+      "code": "ASR",
+      "icao": "LTAU",
+      "name": "Kayseri Airport",
+      "city": "Kayseri",
+      "country": "TR",
+      "utcOffsetMinutes": 180
+    },
+    {
+      "code": "FRA",
+      "icao": "EDDF",
+      "name": "Frankfurt Airport",
+      "city": "Frankfurt",
+      "country": "DE",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "MUC",
+      "icao": "EDDM",
+      "name": "Munich Airport",
+      "city": "Munich",
+      "country": "DE",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "BER",
+      "icao": "EDDB",
+      "name": "Berlin Brandenburg Airport",
+      "city": "Berlin",
+      "country": "DE",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "DUS",
+      "icao": "EDDL",
+      "name": "Düsseldorf Airport",
+      "city": "Düsseldorf",
+      "country": "DE",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "HAM",
+      "icao": "EDDH",
+      "name": "Hamburg Airport",
+      "city": "Hamburg",
+      "country": "DE",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "STR",
+      "icao": "EDDS",
+      "name": "Stuttgart Airport",
+      "city": "Stuttgart",
+      "country": "DE",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "CGN",
+      "icao": "EDDK",
+      "name": "Cologne Bonn Airport",
+      "city": "Cologne",
+      "country": "DE",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "AMS",
+      "icao": "EHAM",
+      "name": "Amsterdam Airport Schiphol",
+      "city": "Amsterdam",
+      "country": "NL",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "RTM",
+      "icao": "EHRD",
+      "name": "Rotterdam The Hague Airport",
+      "city": "Rotterdam",
+      "country": "NL",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "CDG",
+      "icao": "LFPG",
+      "name": "Paris Charles de Gaulle Airport",
+      "city": "Paris",
+      "country": "FR",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "ORY",
+      "icao": "LFPO",
+      "name": "Paris Orly Airport",
+      "city": "Paris",
+      "country": "FR",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "NCE",
+      "icao": "LFMN",
+      "name": "Nice Côte d'Azur Airport",
+      "city": "Nice",
+      "country": "FR",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "LYS",
+      "icao": "LFLL",
+      "name": "Lyon-Saint Exupéry Airport",
+      "city": "Lyon",
+      "country": "FR",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "LHR",
+      "icao": "EGLL",
+      "name": "London Heathrow Airport",
+      "city": "London",
+      "country": "GB",
+      "utcOffsetMinutes": 0
+    },
+    {
+      "code": "LGW",
+      "icao": "EGKK",
+      "name": "London Gatwick Airport",
+      "city": "London",
+      "country": "GB",
+      "utcOffsetMinutes": 0
+    },
+    {
+      "code": "MAN",
+      "icao": "EGCC",
+      "name": "Manchester Airport",
+      "city": "Manchester",
+      "country": "GB",
+      "utcOffsetMinutes": 0
+    },
+    {
+      "code": "EDI",
+      "icao": "EGPH",
+      "name": "Edinburgh Airport",
+      "city": "Edinburgh",
+      "country": "GB",
+      "utcOffsetMinutes": 0
+    },
+    {
+      "code": "VIE",
+      "icao": "LOWW",
+      "name": "Vienna International Airport",
+      "city": "Vienna",
+      "country": "AT",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "ZRH",
+      "icao": "LSZH",
+      "name": "Zurich Airport",
+      "city": "Zurich",
+      "country": "CH",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "FCO",
+      "icao": "LIRF",
+      "name": "Rome Fiumicino Airport",
+      "city": "Rome",
+      "country": "IT",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "MXP",
+      "icao": "LIMC",
+      "name": "Milan Malpensa Airport",
+      "city": "Milan",
+      "country": "IT",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "MAD",
+      "icao": "LEMD",
+      "name": "Adolfo Suárez Madrid-Barajas Airport",
+      "city": "Madrid",
+      "country": "ES",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "BCN",
+      "icao": "LEBL",
+      "name": "Josep Tarradellas Barcelona-El Prat Airport",
+      "city": "Barcelona",
+      "country": "ES",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "LIS",
+      "icao": "LPPT",
+      "name": "Humberto Delgado Airport",
+      "city": "Lisbon",
+      "country": "PT",
+      "utcOffsetMinutes": 0
+    },
+    {
+      "code": "ATH",
+      "icao": "LGAV",
+      "name": "Athens International Airport",
+      "city": "Athens",
+      "country": "GR",
+      "utcOffsetMinutes": 120
+    },
+    {
+      "code": "CPH",
+      "icao": "EKCH",
+      "name": "Copenhagen Airport",
+      "city": "Copenhagen",
+      "country": "DK",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "ARN",
+      "icao": "ESSA",
+      "name": "Stockholm Arlanda Airport",
+      "city": "Stockholm",
+      "country": "SE",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "OSL",
+      "icao": "ENGM",
+      "name": "Oslo Airport",
+      "city": "Oslo",
+      "country": "NO",
+      "utcOffsetMinutes": 60
+    },
+    {
+      "code": "HEL",
+      "icao": "EFHK",
+      "name": "Helsinki Airport",
+      "city": "Helsinki",
+      "country": "FI",
+      "utcOffsetMinutes": 120
+    },
+    {
+      "code": "DXB",
+      "icao": "OMDB",
+      "name": "Dubai International Airport",
+      "city": "Dubai",
+      "country": "AE",
+      "utcOffsetMinutes": 240
+    }
+  ],
+  "aircraftTypes": [
+    {
+      "code": "A320",
+      "manufacturer": "Airbus",
+      "seats": 180,
+      "mtowKg": 78000
+    },
+    {
+      "code": "A321",
+      "manufacturer": "Airbus",
+      "seats": 220,
+      "mtowKg": 93500
+    },
+    {
+      "code": "A21N",
+      "manufacturer": "Airbus",
+      "seats": 232,
+      "mtowKg": 97000
+    },
+    {
+      "code": "A20N",
+      "manufacturer": "Airbus",
+      "seats": 186,
+      "mtowKg": 79000
+    },
+    {
+      "code": "B738",
+      "manufacturer": "Boeing",
+      "seats": 189,
+      "mtowKg": 79016
+    },
+    {
+      "code": "B38M",
+      "manufacturer": "Boeing",
+      "seats": 189,
+      "mtowKg": 82191
+    },
+    {
+      "code": "A333",
+      "manufacturer": "Airbus",
+      "seats": 289,
+      "mtowKg": 242000
+    },
+    {
+      "code": "B77W",
+      "manufacturer": "Boeing",
+      "seats": 349,
+      "mtowKg": 351534
+    },
+    {
+      "code": "B789",
+      "manufacturer": "Boeing",
+      "seats": 300,
+      "mtowKg": 254011
+    },
+    {
+      "code": "E190",
+      "manufacturer": "Embraer",
+      "seats": 100,
+      "mtowKg": 51800
+    }
+  ],
+  "names": {
+    "TR": {
+      "first": [
+        "Elif",
+        "Zeynep",
+        "Ayşe",
+        "Emre",
+        "Mehmet",
+        "Ahmet",
+        "Can",
+        "Deniz",
+        "Burak",
+        "Selin",
+        "Ece",
+        "Murat",
+        "Kerem",
+        "Defne"
+      ],
+      "last": [
+        "Yılmaz",
+        "Kaya",
+        "Demir",
+        "Şahin",
+        "Çelik",
+        "Yıldız",
+        "Aydın",
+        "Öztürk",
+        "Arslan",
+        "Doğan"
+      ]
+    },
+    "DE": {
+      "first": [
+        "Jonas",
+        "Lena",
+        "Leon",
+        "Mia",
+        "Lukas",
+        "Anna",
+        "Felix",
+        "Laura"
+      ],
+      "last": [
+        "Müller",
+        "Schmidt",
+        "Weber",
+        "Wagner",
+        "Becker",
+        "Hoffmann",
+        "Koch",
+        "Fischer"
+      ]
+    },
+    "NL": {
+      "first": [
+        "Daan",
+        "Emma",
+        "Sem",
+        "Julia",
+        "Lucas",
+        "Sophie"
+      ],
+      "last": [
+        "de Jong",
+        "Jansen",
+        "de Vries",
+        "Bakker",
+        "Visser",
+        "Smit"
+      ]
+    },
+    "FR": {
+      "first": [
+        "Louis",
+        "Chloé",
+        "Hugo",
+        "Léa",
+        "Jules",
+        "Manon"
+      ],
+      "last": [
+        "Martin",
+        "Bernard",
+        "Dubois",
+        "Moreau",
+        "Laurent",
+        "Lefebvre"
+      ]
+    },
+    "GB": {
+      "first": [
+        "Oliver",
+        "Amelia",
+        "George",
+        "Isla",
+        "Harry",
+        "Ava"
+      ],
+      "last": [
+        "Smith",
+        "Jones",
+        "Taylor",
+        "Brown",
+        "Wilson",
+        "Evans"
+      ]
+    }
+  }
+}

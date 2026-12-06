@@ -25,7 +25,7 @@ public sealed class SessionFlowTests(ApiFactory factory) : IClassFixture<ApiFact
         events.Select(e => e.Name).Distinct().ShouldBe(["stage.started", "stage.artifact", "stage.completed", "pipeline.completed"], ignoreOrder: true);
         events[^1].Name.ShouldBe("pipeline.completed");
         events.Where(e => e.Name == "stage.started").Select(e => e.Data.GetProperty("stage").GetString()).ShouldBe(
-            ["ingest", "schema", "profile", "foreignKeyInference", "directMapping", "projection"]);
+            ["ingest", "schema", "profile", "foreignKeyInference", "suggestions", "directMapping", "projection"]);
 
         var schema = await client.GetFromJsonAsync<JsonElement>(new Uri($"/api/sessions/{sessionId}/schema", UriKind.Relative), cancellationToken);
         schema.GetProperty("tables").GetArrayLength().ShouldBe(tables);

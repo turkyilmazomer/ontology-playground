@@ -26,6 +26,9 @@ public enum GuidedOutcome
 
     /// <summary>Some items are still unanswered.</summary>
     StepIncomplete,
+
+    /// <summary>No AI provider is configured and the user gave no key.</summary>
+    ProviderUnavailable,
 }
 
 /// <summary>Result of a guided operation.</summary>

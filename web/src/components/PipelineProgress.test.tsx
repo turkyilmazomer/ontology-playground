@@ -14,7 +14,7 @@ describe('PipelineProgress', () => {
 
     render(<PipelineProgress pipeline={state} connectionLost={false} />);
 
-    expect(screen.getAllByRole('listitem')).toHaveLength(6);
+    expect(screen.getAllByRole('listitem')).toHaveLength(7);
     expect(screen.getByText('11 tables · 11 declared FKs')).toBeInTheDocument();
     expect(screen.getByText('(done)', { exact: false })).toBeInTheDocument();
   });

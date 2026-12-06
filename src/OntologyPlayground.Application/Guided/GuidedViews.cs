@@ -1,3 +1,4 @@
+using OntologyPlayground.Application.Suggestions;
 using OntologyPlayground.Domain.Guided;
 using OntologyPlayground.Domain.Ontology;
 
@@ -38,7 +39,7 @@ public enum CounterBasis
     /// <summary>The walkthrough (Explore path).</summary>
     Walkthrough,
 
-    /// <summary>The rule suggestion (Build path, no walkthrough).</summary>
+    /// <summary>The suggestion "show suggestion" would apply (Build path, no walkthrough).</summary>
     Suggestion,
 }
 
@@ -78,14 +79,20 @@ public sealed record WalkthroughNote(
 
 /// <summary>What the card shows after the user answers (or skips).</summary>
 /// <param name="Suggestion">Our rule-based suggestion.</param>
-/// <param name="SuggestionMatch">How the current answer compares with the suggestion.</param>
+/// <param name="SuggestionMatch">How the current answer compares with the rule suggestion.</param>
 /// <param name="Walkthrough">The walkthrough note (Explore path only).</param>
 /// <param name="Warnings">Consequences of the answer.</param>
+/// <param name="LlmSuggestion">The AI suggestion, when one exists.</param>
+/// <param name="LlmMatch">How the current answer compares with the AI suggestion.</param>
+/// <param name="AppliedSource">Which suggestion "show suggestion" and Auto mode apply.</param>
 public sealed record ItemReveal(
     Suggestion Suggestion,
     MatchResult SuggestionMatch,
     WalkthroughNote? Walkthrough,
-    IReadOnlyList<ItemWarning> Warnings);
+    IReadOnlyList<ItemWarning> Warnings,
+    Suggestion? LlmSuggestion = null,
+    MatchResult? LlmMatch = null,
+    SuggestionSource AppliedSource = SuggestionSource.Rule);
 
 /// <summary>Facts about a table shown on the card before deciding.</summary>
 /// <param name="Name">Table name.</param>

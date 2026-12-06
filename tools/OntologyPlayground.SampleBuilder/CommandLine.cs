@@ -1,10 +1,16 @@
 namespace OntologyPlayground.SampleBuilder;
 
-internal sealed record CommandLine(string Name, string? RepositoryRoot, bool UpdateChecksum)
+/// <summary>Parsed arguments: a command, the repository root, flags and <c>--name value</c> options.</summary>
+internal sealed record CommandLine(string Name, string? RepositoryRoot, bool UpdateChecksum, IReadOnlyDictionary<string, string> Values)
 {
+    private static readonly HashSet<string> ValueOptions = new(StringComparer.Ordinal)
+    {
+        "--sample", "--samples", "--data-policy", "--model", "--max-cost", "--provider", "--endpoint",
+    };
+
     public static bool TryParse(IReadOnlyList<string> args, out CommandLine command)
     {
-        command = new CommandLine(string.Empty, null, false);
+        command = new CommandLine(string.Empty, null, false, new Dictionary<string, string>());
         if (args.Count == 0 || args[0].StartsWith('-'))
         {
             return false;
@@ -12,25 +18,33 @@ internal sealed record CommandLine(string Name, string? RepositoryRoot, bool Upd
 
         string? repository = null;
         var updateChecksum = false;
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
         var options = new Queue<string>(args.Skip(1));
         while (options.TryDequeue(out var option))
         {
-            switch (option)
+            if (option == "--update-checksum")
             {
-                case "--update-checksum":
-                    updateChecksum = true;
-                    break;
-                case "--repo" when options.TryDequeue(out var value):
-                    repository = value;
-                    break;
-                default:
-                    return false;
+                updateChecksum = true;
+            }
+            else if (option == "--repo" && options.TryDequeue(out var root))
+            {
+                repository = root;
+            }
+            else if (ValueOptions.Contains(option) && options.TryDequeue(out var value))
+            {
+                values[option] = value;
+            }
+            else
+            {
+                return false;
             }
         }
 
-        command = new CommandLine(args[0], repository, updateChecksum);
+        command = new CommandLine(args[0], repository, updateChecksum, values);
         return true;
     }
+
+    public string? Value(string option) => Values.TryGetValue(option, out var value) ? value : null;
 }
 
 internal static class ExitCodes

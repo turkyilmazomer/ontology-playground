@@ -1,16 +1,18 @@
 using OntologyPlayground.Application.Pipeline;
 using OntologyPlayground.Application.Ports;
 using OntologyPlayground.Application.Sessions;
+using OntologyPlayground.Application.Suggestions;
 using OntologyPlayground.Domain;
 using OntologyPlayground.Domain.Guided;
 using OntologyPlayground.Domain.Ontology;
+using OntologyPlayground.Domain.Suggestions;
 
 namespace OntologyPlayground.Application.Guided;
 
 /// <summary>Loads guided context, applies answers and keeps the ontology artifacts in step with the decisions.</summary>
 public sealed class GuidedSessionService(
     ISessionStore store,
-    ISuggestionEngine suggestions,
+    SuggestionMerger suggestions,
     IWalkthroughRepository walkthroughs,
     IOntologyProjector projector,
     PipelineSettings settings,
@@ -54,8 +56,10 @@ public sealed class GuidedSessionService(
             }
 
             var value = AnswerValidator.Normalize(answer);
-            var suggestion = suggestions.Suggest(step, item, context.Schema.Schema, context.State);
-            var kind = DecisionMatcher.Match(step, value, suggestion.ProposedValue).IsMatch ? ProvenanceKind.UserAccepted : ProvenanceKind.UserEdited;
+            var pair = suggestions.Suggest(step, item, context.Schema.Schema, context.State, context.Llm);
+            var accepted = DecisionMatcher.Match(step, value, pair.Rule.ProposedValue).IsMatch
+                || (pair.Llm is not null && DecisionMatcher.Match(step, value, pair.Llm.ProposedValue).IsMatch);
+            var kind = accepted ? ProvenanceKind.UserAccepted : ProvenanceKind.UserEdited;
             var existing = context.State.Find(step, targetId);
             var provenance = new Provenance(kind, null, [new Evidence("guided-decision", $"Decided by the user in step {step}.")], null);
             return (new Decision(step, targetId, value, existing?.FirstValue ?? value, existing?.Skipped ?? false, provenance), null);
@@ -75,9 +79,7 @@ public sealed class GuidedSessionService(
                 return (null, null);
             }
 
-            var suggestion = suggestions.Suggest(step, item, context.Schema.Schema, context.State);
-            var provenance = suggestion.Provenance with { Rationale = "Rule suggestion applied without user review." };
-            return (new Decision(step, targetId, suggestion.ProposedValue, suggestion.ProposedValue, true, provenance), null);
+            return (SkippedDecision(context, step, item), null);
         }, cancellationToken);
 
     /// <summary>Completes the current step when every item is answered or skipped.</summary>
@@ -179,6 +181,67 @@ public sealed class GuidedSessionService(
         return GuidedResult.Success(_views.BuildItem(context, step, item));
     }
 
+    /// <summary>
+    /// Auto mode: answers every remaining item of the available steps with the suggestion the policy applies (as if
+    /// "show suggestion" were used) and completes each step.
+    /// </summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The overview after Auto mode, or a failure.</returns>
+    public async Task<GuidedResult<SessionOverview>> AutoAsync(SessionId sessionId, CancellationToken cancellationToken)
+    {
+        using (await locks.AcquireAsync(sessionId, cancellationToken))
+        {
+            var (outcome, loaded) = await LoadAsync(sessionId, cancellationToken);
+            if (loaded is null)
+            {
+                return GuidedResult.Failure<SessionOverview>(outcome);
+            }
+
+            var context = loaded;
+            while (GuidedSessionState.AvailableSteps.Contains(context.State.CurrentStep))
+            {
+                var step = context.State.CurrentStep;
+                foreach (var item in GuidedItemCatalog.ItemsFor(step, context.Schema.Schema, context.State).Where(item => context.State.Find(step, item.TargetId) is null))
+                {
+                    context = context with { State = context.State.WithDecision(SkippedDecision(context, step, item)) };
+                }
+
+                context = context with { State = context.State.CompleteCurrentStep() };
+            }
+
+            await SaveAsync(context, cancellationToken);
+        }
+
+        return await GetOverviewAsync(sessionId, cancellationToken);
+    }
+
+    /// <summary>Rebuilds the ontology artifacts from the current schema, suggestions and decisions.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task that completes when the ontology is stored.</returns>
+    public async Task RebuildAsync(SessionId sessionId, CancellationToken cancellationToken)
+    {
+        using (await locks.AcquireAsync(sessionId, cancellationToken))
+        {
+            var (_, context) = await LoadAsync(sessionId, cancellationToken);
+            if (context is not null)
+            {
+                await SaveAsync(context, cancellationToken);
+            }
+        }
+    }
+
+    private Decision SkippedDecision(GuidedContext context, GuidedStepKind step, GuidedItem item)
+    {
+        var applied = suggestions.Suggest(step, item, context.Schema.Schema, context.State, context.Llm);
+        var rationale = applied.AppliedSource == SuggestionSource.Llm
+            ? "AI suggestion applied without user review."
+            : "Rule suggestion applied without user review.";
+        var provenance = applied.Applied.Provenance with { Rationale = rationale };
+        return new Decision(step, item.TargetId, applied.Applied.ProposedValue, applied.Applied.ProposedValue, true, provenance);
+    }
+
     private static GuidedOutcome CheckCurrent(GuidedSessionState state, GuidedStepKind step) => StepViewBuilder.StatusOf(state, step) switch
     {
         StepStatus.Current => GuidedOutcome.Ok,
@@ -204,7 +267,8 @@ public sealed class GuidedSessionService(
 
         var state = await store.ReadArtifactAsync<GuidedSessionState>(sessionId, SessionArtifact.Guided, cancellationToken) ?? GuidedSessionState.Start();
         var walkthrough = workspace.SampleId is null ? null : walkthroughs.Find(workspace.SampleId);
-        return (GuidedOutcome.Ok, new GuidedContext(workspace, schema, state, walkthrough));
+        var llm = await store.ReadArtifactAsync<LlmSuggestionSet>(sessionId, SessionArtifact.Suggestions, cancellationToken);
+        return (GuidedOutcome.Ok, new GuidedContext(workspace, schema, state, walkthrough, llm));
     }
 
     private async Task SaveAsync(GuidedContext context, CancellationToken cancellationToken)

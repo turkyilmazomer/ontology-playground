@@ -1,0 +1,30 @@
+﻿<table name="FLT" rows="120">
+<columns>
+FLT_NO TEXT PK; nulls 0%; distinct 120; min AF1028, max XQ2770; <data>AF1028, AF1175, AF1624, AF1687, AF2025</data>
+ARL_CD TEXT; nulls 0%; distinct 8; min AF, max XQ; <data>TK, PC, LH, KL, VF</data>
+DEP_STN TEXT; nulls 0%; distinct 30; pattern ThreeLetterCode; min ADB, max VIE; <data>SAW, IST, FRA, CDG, LHR</data>
+ARR_STN TEXT; nulls 0%; distinct 38; pattern ThreeLetterCode; min ADB, max ZRH; <data>IST, SAW, AMS, CDG, ESB</data>
+STD_LCL TEXT; nulls 0%; distinct 88; min 05:05, max 23:55; <data>10:05, 07:40, 07:55, 09:30, 21:55</data>
+BLK_MIN INTEGER; nulls 0%; distinct 90; min 58, max 245; <data>170, 123, 157, 197, 202</data>
+</columns>
+<references>
+FLT.ARL_CD -> ARL.ARL_CD (inferred, coverage 100%)
+</references>
+<referenced_by>
+FLT_LEG.FLT_NO
+</referenced_by>
+<neighbors>
+ARL (8 rows): ARL_CD PK, ARL_ICAO, ARL_NM, CTRY_CD
+FLT_LEG (1800 rows): LEG_ID PK, FLT_NO, LEG_DT, ACT_REG, ATD_UTC, ATA_UTC, DLY_MIN, DLY_CD, PAX_CNT
+</neighbors>
+<other_tables>
+ACT (60 rows): key ACT_REG
+ACT_STS (4 rows): key STS_CD
+ACT_TYP (10 rows): key TYP_CD
+CRW_ASG (7200 rows): key LEG_ID, EMP_NO
+CRW_MBR (240 rows): key EMP_NO
+RNK (5 rows): key RNK_CD
+STN (40 rows): key STN_CD
+</other_tables>
+</table>
+Propose the role, the name, column labels, a relationship for each reference above, and references the schema does not declare.

@@ -1,4 +1,4 @@
-using OntologyPlayground.Application.Ports;
+using OntologyPlayground.Application.Suggestions;
 using OntologyPlayground.Domain.Guided;
 using OntologyPlayground.Domain.Guided.Rules;
 using OntologyPlayground.Domain.Ontology;
@@ -7,7 +7,7 @@ using OntologyPlayground.Domain.Schema;
 namespace OntologyPlayground.Application.Guided;
 
 /// <summary>Builds step and item views: facts always, suggestion and notes only once an item is answered or skipped.</summary>
-internal sealed class StepViewBuilder(ISuggestionEngine suggestions)
+internal sealed class StepViewBuilder(SuggestionMerger suggestions)
 {
     public static StepStatus StatusOf(GuidedSessionState state, GuidedStepKind step)
     {
@@ -58,14 +58,17 @@ internal sealed class StepViewBuilder(ISuggestionEngine suggestions)
 
     private (ItemReveal Reveal, bool? FirstMatched) Reveal(GuidedContext context, GuidedStepKind step, GuidedItem item, Decision decision)
     {
-        var suggestion = suggestions.Suggest(step, item, context.Schema.Schema, context.State);
+        var pair = suggestions.Suggest(step, item, context.Schema.Schema, context.State, context.Llm);
         var walkthroughItem = context.Walkthrough?.Find(step, item.TargetId);
         var reveal = new ItemReveal(
-            suggestion,
-            DecisionMatcher.Match(step, decision.Value, suggestion.ProposedValue),
+            pair.Rule,
+            DecisionMatcher.Match(step, decision.Value, pair.Rule.ProposedValue),
             context.Walkthrough is null ? null : NoteOf(step, decision, walkthroughItem, context.State),
-            WarningsOf(context.Schema.Schema, step, item, decision));
-        var expected = context.Walkthrough is null ? suggestion.ProposedValue : walkthroughItem?.Expected;
+            WarningsOf(context.Schema.Schema, step, item, decision),
+            pair.Llm,
+            pair.Llm is null ? null : DecisionMatcher.Match(step, decision.Value, pair.Llm.ProposedValue),
+            pair.AppliedSource);
+        var expected = context.Walkthrough is null ? pair.Applied.ProposedValue : walkthroughItem?.Expected;
         bool? firstMatched = decision.Skipped || expected is null ? null : DecisionMatcher.Match(step, decision.FirstValue, expected).IsMatch;
         return (reveal, firstMatched);
     }

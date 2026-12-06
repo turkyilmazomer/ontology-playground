@@ -1,0 +1,378 @@
+{
+  "database": "aero",
+  "steps": [
+    {
+      "step": "ClassifyTables",
+      "intro": "This database was designed for operations, not for reading: table and column names are short codes, and no foreign keys are declared. Start by deciding what each table is. Some describe real things in the airline, one only connects two other tables, and some are short lists of codes.",
+      "items": [
+        {
+          "target": "ARL",
+          "expected": "Concept",
+          "explanation": "Each row is an airline with its own codes and name, and aircraft, flights and crew all point to it. A business concept."
+        },
+        {
+          "target": "STN",
+          "expected": "Concept",
+          "explanation": "Each row is an airport: an IATA code (IST, FRA), an ICAO code, a name, a city and a time zone. Flights depart from and arrive at stations, and crew are based at them. In airline systems \"station\" means an airport the airline serves."
+        },
+        {
+          "target": "ACT_TYP",
+          "expected": "Concept",
+          "explanation": "Aircraft types (A321, B738) have their own attributes: manufacturer, seat capacity, maximum take-off weight. With attributes like these it is more than a list of codes."
+        },
+        {
+          "target": "ACT_STS",
+          "expected": "Enumeration",
+          "explanation": "Four rows (ACT, MNT, STO, RET) with one description each, used to classify aircraft. A short, stable list of allowed values, so we model it as a SKOS concept scheme."
+        },
+        {
+          "target": "ACT",
+          "expected": "Concept",
+          "explanation": "Each row is one physical aircraft, identified by its registration (TC-…, D-…). Legs record which aircraft flew them."
+        },
+        {
+          "target": "FLT",
+          "expected": "Concept",
+          "explanation": "Each row is a flight number in the timetable (TK1971): who sells it, where it goes, when it is scheduled. It is the plan, not a single trip."
+        },
+        {
+          "target": "FLT_LEG",
+          "expected": "Concept",
+          "explanation": "Each row is one flight actually operated on a date: the scheduled flight, the aircraft, actual times, delay and passengers. It has many attributes of its own, so it is a concept and not a link table, even though it references two tables."
+        },
+        {
+          "target": "RNK",
+          "expected": "Enumeration",
+          "explanation": "Five crew ranks (captain, first officer, purser, cabin chief, cabin attendant) with a description each, used to classify crew members. A controlled vocabulary."
+        },
+        {
+          "target": "CRW_MBR",
+          "expected": "Concept",
+          "explanation": "Each row is a person with an employee number, a name, a rank, an employer and a home base."
+        },
+        {
+          "target": "CRW_ASG",
+          "expected": "LinkTable",
+          "explanation": "Its key is two references (LEG_ID, EMP_NO) and it has no other columns: it only records which crew member worked which leg. It becomes a many-to-many relationship, not a class."
+        }
+      ]
+    },
+    {
+      "step": "NameConcepts",
+      "intro": "Codes like FLT_LEG or CRW_MBR mean nothing to someone asking a question. Give each concept the name people use in the business, a one-sentence description, and synonyms for the other words they might use. The AI suggestion reads the column values for clues; check what it cites as evidence.",
+      "items": [
+        {
+          "target": "ARL",
+          "expected": {
+            "label": "Airline",
+            "description": "A company that operates or sells flights.",
+            "synonyms": [
+              "Carrier"
+            ]
+          },
+          "explanation": "\"Carrier\" is common in schedules and regulations, so it is worth a synonym."
+        },
+        {
+          "target": "STN",
+          "expected": {
+            "label": "Airport",
+            "description": "An airport identified by its IATA code.",
+            "synonyms": [
+              "Station"
+            ]
+          },
+          "explanation": "Users ask about airports; \"station\" is the internal word, so keep it as a synonym. The three-letter values (IST, FRA) are the evidence."
+        },
+        {
+          "target": "ACT_TYP",
+          "expected": {
+            "label": "Aircraft Type",
+            "description": "An aircraft model such as the A321 or B737-800.",
+            "synonyms": [
+              "Equipment",
+              "Fleet Type"
+            ]
+          },
+          "explanation": "Airlines call this \"equipment\" in schedules."
+        },
+        {
+          "target": "ACT_STS",
+          "expected": {
+            "label": "Aircraft Status",
+            "description": "Whether an aircraft is active, in maintenance, stored or retired.",
+            "synonyms": []
+          },
+          "explanation": "The label names the scheme; its values become concepts.",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "ACT_STS",
+              "role": "Enumeration"
+            }
+          ]
+        },
+        {
+          "target": "ACT",
+          "expected": {
+            "label": "Aircraft",
+            "description": "One physical aircraft, identified by its registration.",
+            "synonyms": [
+              "Tail",
+              "Plane"
+            ]
+          },
+          "explanation": "Operations staff say \"tail\" for a specific aircraft; registrations like TC-OPA are the evidence."
+        },
+        {
+          "target": "FLT",
+          "expected": {
+            "label": "Scheduled Flight",
+            "description": "A flight number in the timetable with its route and scheduled time.",
+            "synonyms": [
+              "Flight",
+              "Flight Number"
+            ]
+          },
+          "explanation": "\"Flight\" is ambiguous here: it can mean the timetable entry or one day's trip. \"Scheduled Flight\" keeps the two apart; \"Flight\" stays a synonym."
+        },
+        {
+          "target": "FLT_LEG",
+          "expected": {
+            "label": "Flight Leg",
+            "description": "One operation of a scheduled flight on a given date.",
+            "synonyms": [
+              "Flight",
+              "Sector"
+            ]
+          },
+          "explanation": "\"Leg\" and \"sector\" are the industry words for one take-off and landing. \"Flight\" is also a synonym here, which is why the scheduled flight needs its own label."
+        },
+        {
+          "target": "RNK",
+          "expected": {
+            "label": "Crew Rank",
+            "description": "The role a crew member holds on board.",
+            "synonyms": [
+              "Rank",
+              "Position"
+            ]
+          },
+          "explanation": "A rank is one of a fixed set of values, so the label names the scheme.",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "RNK",
+              "role": "Enumeration"
+            }
+          ]
+        },
+        {
+          "target": "CRW_MBR",
+          "expected": {
+            "label": "Crew Member",
+            "description": "A pilot or cabin crew member employed by an airline.",
+            "synonyms": [
+              "Crew",
+              "Employee"
+            ]
+          },
+          "explanation": "Short and clear; \"employee\" helps when someone asks about staff."
+        }
+      ]
+    },
+    {
+      "step": "DefineRelationships",
+      "intro": "Every reference becomes a relationship. Name it so that \"subject relationship object\" reads as a sentence, and decide whether each subject has at most one object (functional). Three of these references were never declared: the AI proposed them from the values, and the server accepted them only after checking that the codes exist in the target table.",
+      "items": [
+        {
+          "target": "ACT.TYP_CD",
+          "expected": {
+            "name": "ofType",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "\"Aircraft TC-OPA of type A321.\" Each aircraft has one type."
+        },
+        {
+          "target": "ACT.ARL_CD",
+          "expected": {
+            "name": "operatedBy",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "Each aircraft is operated by one airline."
+        },
+        {
+          "target": "ACT.STS_CD",
+          "expected": {
+            "name": "hasStatus",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "The object is a concept from the Aircraft Status scheme.",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "ACT_STS",
+              "role": "Enumeration"
+            }
+          ]
+        },
+        {
+          "target": "FLT.ARL_CD",
+          "expected": {
+            "name": "marketedBy",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "The airline that sells the flight number. \"Marketed by\" is the industry term and keeps it apart from the airline that operates the aircraft."
+        },
+        {
+          "target": "FLT.DEP_STN",
+          "expected": {
+            "name": "departsFrom",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "No foreign key was declared. Every value is an airport code that exists in STN, so the reference was accepted. Each scheduled flight departs from one airport."
+        },
+        {
+          "target": "FLT.ARR_STN",
+          "expected": {
+            "name": "arrivesAt",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "Same evidence as the departure airport. Two relationships to the same table need two clear names, not one generic \"hasStation\"."
+        },
+        {
+          "target": "FLT_LEG.FLT_NO",
+          "expected": {
+            "name": "instanceOf",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "Each leg is one operation of a scheduled flight: \"leg 17 instance of TK1971\"."
+        },
+        {
+          "target": "FLT_LEG.ACT_REG",
+          "expected": {
+            "name": "flownBy",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "The aircraft that flew this leg. Each leg is flown by one aircraft."
+        },
+        {
+          "target": "CRW_MBR.RNK_CD",
+          "expected": {
+            "name": "hasRank",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "The object is a concept from the Crew Rank scheme.",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "RNK",
+              "role": "Enumeration"
+            }
+          ]
+        },
+        {
+          "target": "CRW_MBR.ARL_CD",
+          "expected": {
+            "name": "employedBy",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "The airline the crew member works for."
+        },
+        {
+          "target": "CRW_MBR.BASE_STN",
+          "expected": {
+            "name": "basedAt",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": false,
+            "inverse": null
+          },
+          "explanation": "No foreign key was declared; every value is an airport code in STN. A crew member's home base is one airport."
+        },
+        {
+          "target": "CRW_MBR.SUPV_EMP",
+          "expected": {
+            "name": "reportsTo",
+            "direction": "Forward",
+            "characteristics": [
+              "Functional"
+            ],
+            "inferChain": true,
+            "inverse": null
+          },
+          "explanation": "The self-reference rule found it: the column name says \"supervisor\" and every value is an employee number of the same table. Each crew member has one direct supervisor, so reportsTo stays functional. The chain (first officer → captain → chief pilot) goes into a separate transitive property, reportsToChain, and the reasoner fills in the indirect links."
+        },
+        {
+          "target": "CRW_ASG",
+          "expected": {
+            "name": "crewedBy",
+            "direction": "Forward",
+            "characteristics": [],
+            "inferChain": false,
+            "inverse": "worksOn"
+          },
+          "explanation": "A leg is crewed by several crew members and a crew member works on many legs, so neither direction is functional. The inverse answers \"Which legs did this crew member work?\".",
+          "dependsOn": [
+            {
+              "step": "ClassifyTables",
+              "target": "CRW_ASG",
+              "role": "LinkTable"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

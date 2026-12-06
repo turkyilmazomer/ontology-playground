@@ -17,7 +17,7 @@ vi.mock('../api/client', () => ({
 }));
 vi.mock('../api/events', () => ({ subscribeToPipelineEvents: api.subscribe }));
 
-const sample: Sample = { id: 'chinook', title: 'Chinook', description: '', license: 'MIT', attribution: '' };
+const sample: Sample = { id: 'chinook', title: 'Chinook', description: '', license: 'MIT', attribution: '', synthetic: false };
 const schema: Schema = { tables: [], foreignKeys: [] };
 const ontology: Ontology = { baseIri: 'https://example.org/x/', classes: [], objectProperties: [], dataProperties: [] };
 

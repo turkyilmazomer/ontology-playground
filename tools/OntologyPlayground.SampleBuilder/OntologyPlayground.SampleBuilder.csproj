@@ -10,5 +10,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\OntologyPlayground.Application\OntologyPlayground.Application.csproj" />
+    <ProjectReference Include="..\..\src\OntologyPlayground.Infrastructure\OntologyPlayground.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

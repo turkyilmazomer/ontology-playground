@@ -1,0 +1,31 @@
+﻿<table name="FLT" rows="120">
+<columns>
+FLT_NO TEXT PK; nulls 0%; distinct 120
+ARL_CD TEXT; nulls 0%; distinct 8
+DEP_STN TEXT; nulls 0%; distinct 30
+ARR_STN TEXT; nulls 0%; distinct 38
+STD_LCL TEXT; nulls 0%; distinct 88
+BLK_MIN INTEGER; nulls 0%; distinct 90
+</columns>
+<references>
+FLT.ARL_CD -> ARL.ARL_CD (inferred, coverage 100%)
+</references>
+<referenced_by>
+FLT_LEG.FLT_NO
+</referenced_by>
+<neighbors>
+ARL (8 rows): ARL_CD PK, ARL_ICAO, ARL_NM, CTRY_CD
+FLT_LEG (1800 rows): LEG_ID PK, FLT_NO, LEG_DT, ACT_REG, ATD_UTC, ATA_UTC, DLY_MIN, DLY_CD, PAX_CNT
+</neighbors>
+<other_tables>
+ACT (60 rows): key ACT_REG
+ACT_STS (4 rows): key STS_CD
+ACT_TYP (10 rows): key TYP_CD
+CRW_ASG (7200 rows): key LEG_ID, EMP_NO
+CRW_MBR (240 rows): key EMP_NO
+RNK (5 rows): key RNK_CD
+STN (40 rows): key STN_CD
+</other_tables>
+</table>
+Only the schema and counts are shared for this database; sample values are not available.
+Propose the role, the name, column labels, a relationship for each reference above, and references the schema does not declare.

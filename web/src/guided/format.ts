@@ -81,3 +81,19 @@ export function answerKind(step: GuidedStep): 'role' | 'name' | 'relationship' |
   if (step === 'defineRelationships') return 'relationship';
   return null;
 }
+
+/** Whether two suggestions propose the same answer (role, label, or relationship name, direction and characteristics). */
+export function sameProposal(left: DecisionValue, right: DecisionValue): boolean {
+  if (left.role || right.role) return left.role === right.role;
+  if (left.name || right.name) return (left.name?.label.trim().toLowerCase() ?? '') === (right.name?.label.trim().toLowerCase() ?? '');
+  const a = left.relationship;
+  const b = right.relationship;
+  if (!a || !b) return false;
+  const sorted = (values: string[]) => [...values].sort().join(',');
+  return a.name.trim().toLowerCase() === b.name.trim().toLowerCase() && a.direction === b.direction && a.inferChain === b.inferChain && sorted(a.characteristics) === sorted(b.characteristics);
+}
+
+/** The model that produced an AI suggestion (recorded as the first evidence item). */
+export function servedModel(evidence: readonly { kind: string; description: string }[]): string {
+  return evidence.find((item) => item.kind === 'llm-model')?.description ?? '';
+}

@@ -63,7 +63,7 @@ internal sealed partial class FileSampleCatalog : ISampleCatalog
             return null;
         }
 
-        return new SampleInfo(manifest.Id, manifest.Title, manifest.Description, manifest.License, manifest.Attribution, databasePath);
+        return new SampleInfo(manifest.Id, manifest.Title, manifest.Description, manifest.License, manifest.Attribution, databasePath, manifest.Synthetic);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Samples folder {Root} does not exist; no samples are available.")]
@@ -72,5 +72,5 @@ internal sealed partial class FileSampleCatalog : ISampleCatalog
     [LoggerMessage(Level = LogLevel.Warning, Message = "Sample folder {Folder} has an invalid sample.json or missing database; skipped.")]
     private partial void LogInvalidSample(string folder);
 
-    private sealed record SampleManifest(string Id, string Title, string Description, string Database, string License, string Attribution);
+    private sealed record SampleManifest(string Id, string Title, string Description, string Database, string License, string Attribution, bool Synthetic = false);
 }

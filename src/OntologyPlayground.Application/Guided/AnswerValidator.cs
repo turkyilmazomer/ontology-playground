@@ -103,6 +103,9 @@ internal static partial class AnswerValidator
         _ => false,
     };
 
+    /// <summary>Returns whether a relationship name is valid (letter first, then letters, digits or underscores; up to 64).</summary>
+    public static bool IsValidRelationshipName(string name) => NameRegex().IsMatch(name.Trim());
+
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9_]{0,63}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex NameRegex();
 }

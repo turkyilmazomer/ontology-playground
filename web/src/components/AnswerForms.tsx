@@ -56,7 +56,14 @@ export function ClassifyForm({ current, disabled, submitLabel, onSubmit }: FormP
   );
 }
 
-export function NameForm({ current, disabled, submitLabel, onSubmit }: FormProps) {
+interface NameFormProps extends FormProps {
+  /** Column labels the AI suggested; offered as attribute labels. */
+  suggestedColumnLabels: Record<string, string> | null;
+}
+
+export function NameForm({ current, disabled, submitLabel, onSubmit, suggestedColumnLabels }: NameFormProps) {
+  const columnLabels = current?.name?.columnLabels ?? suggestedColumnLabels;
+  const [useColumnLabels, setUseColumnLabels] = useState(Boolean(current?.name?.columnLabels));
   const [label, setLabel] = useState(current?.name?.label ?? '');
   const [description, setDescription] = useState(current?.name?.description ?? '');
   const [synonyms, setSynonyms] = useState(current?.name?.synonyms.join(', ') ?? '');
@@ -70,6 +77,7 @@ export function NameForm({ current, disabled, submitLabel, onSubmit }: FormProps
               label,
               description: description.trim() === '' ? null : description,
               synonyms: synonyms.split(',').map((synonym) => synonym.trim()).filter((synonym) => synonym !== ''),
+              columnLabels: useColumnLabels && columnLabels ? columnLabels : null,
             },
           });
         });
@@ -106,6 +114,28 @@ export function NameForm({ current, disabled, submitLabel, onSubmit }: FormProps
             }}
           />
         </label>
+        {columnLabels && Object.keys(columnLabels).length > 0 && (
+          <div className="answer-form__group">
+            <label className="answer-form__check">
+              <input
+                type="checkbox"
+                checked={useColumnLabels}
+                onChange={(event) => {
+                  setUseColumnLabels(event.target.checked);
+                }}
+              />
+              {t('form.name.columnLabels')}
+            </label>
+            <span className="panel__hint">{t('form.name.columnLabelsHint')}</span>
+            <ul className="answer-form__labels">
+              {Object.entries(columnLabels).map(([column, columnLabel]) => (
+                <li key={column}>
+                  <code>{column}</code> → {columnLabel}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </fieldset>
       <button type="submit" className="button button--primary" disabled={disabled || label.trim() === ''}>
         {submitLabel}

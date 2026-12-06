@@ -1,6 +1,7 @@
 using OntologyPlayground.Application.Guided;
 using OntologyPlayground.Application.Pipeline;
 using OntologyPlayground.Application.Sessions;
+using OntologyPlayground.Application.Suggestions;
 using OntologyPlayground.Application.Tests.Fakes;
 using OntologyPlayground.Domain;
 using OntologyPlayground.Domain.Guided;
@@ -216,7 +217,7 @@ public sealed class GuidedSessionServiceTests
         await _store.SetStatusAsync(_sessionId, SessionStatus.Completed, Token);
         return new GuidedSessionService(
             _store,
-            new DeterministicSuggestionEngine(),
+            new SuggestionMerger(new DeterministicSuggestionEngine(), SuggestionPolicySettings.Default),
             new FakeWalkthroughRepository(walkthrough),
             new StubAdapters(),
             new PipelineSettings(PipelineSettings.DefaultBaseIri),

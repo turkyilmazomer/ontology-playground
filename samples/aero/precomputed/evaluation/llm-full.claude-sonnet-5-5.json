@@ -1,0 +1,1000 @@
+{
+  "run": {
+    "provider": "Anthropic",
+    "requestedModel": "claude-sonnet-5-5",
+    "servedModels": [
+      "claude-sonnet-5-5"
+    ],
+    "promptVersion": "m3-v1",
+    "dataPolicy": "Full",
+    "generatedAt": "2026-12-06T10:23:27.883854+00:00",
+    "databaseChecksum": "1427a64753ea9464e1d736a7042a3bfdf4c60292bc53758a1bdf59e0602fd10a",
+    "inputTokens": 82154,
+    "outputTokens": 17330
+  },
+  "tables": [
+    {
+      "table": "ACT_STS",
+      "servedModel": "claude-sonnet-5-5",
+      "role": null,
+      "name": null,
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": [
+        "role.evidence: \u0027value: ACT, MNT, RET, STO\u0027 is not a fact from the message.",
+        "name.evidence: \u0027value: Active, In maintenance, Retired, Stored\u0027 is not a fact from the message."
+      ]
+    },
+    {
+      "table": "ACT_TYP",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.8,
+        "rationale": "Aircraft type has its own attributes (manufacturer, seat capacity, max takeoff weight) and is referenced by aircraft. With 10 rows it resembles a lookup, but the descriptive attributes make it a business concept rather than a pure classification list.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "ACT_TYP.MFR_NM",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ACT_TYP.SEAT_CAP",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ACT_TYP.MTOW_KG",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "ACT.TYP_CD",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Aircraft Type",
+          "description": "A model of aircraft, identified by its type code, with its manufacturer, seat capacity and maximum takeoff weight.",
+          "synonyms": [
+            "Aircraft Model",
+            "Aircraft Variant",
+            "Equipment Type"
+          ],
+          "columnLabels": {
+            "TYP_CD": "Type Code",
+            "MFR_NM": "Manufacturer Name",
+            "SEAT_CAP": "Seat Capacity",
+            "MTOW_KG": "Maximum Takeoff Weight (kg)"
+          }
+        },
+        "confidence": 0.85,
+        "rationale": "TYP_CD holds aircraft type designators and the table is referenced by ACT, the aircraft table, with manufacturer and capacity attributes describing each model.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "ACT_TYP.TYP_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ACT_TYP.MFR_NM",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "ACT.TYP_CD",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "ACT",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "ARL",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.9,
+        "rationale": "ARL is an airline entity with its own attributes (ICAO code, name, country) and is referenced by aircraft, crew members and flights. With only 8 rows it could look like a lookup list, but it carries descriptive attributes rather than classifying rows.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "ARL_NM",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ARL_ICAO",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "ACT.ARL_CD",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "FLT.ARL_CD",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "CRW_MBR.ARL_CD",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Airline",
+          "description": "An air carrier identified by an IATA-style code and ICAO code that operates flights, owns aircraft and employs crew.",
+          "synonyms": [
+            "Carrier",
+            "Air carrier",
+            "Operator"
+          ],
+          "columnLabels": {
+            "ARL_CD": "Airline code",
+            "ARL_ICAO": "ICAO code",
+            "ARL_NM": "Airline name",
+            "CTRY_CD": "Country code"
+          }
+        },
+        "confidence": 0.93,
+        "rationale": "Values such as KLM, Lufthansa and British Airways in ARL_NM, together with three-letter ICAO codes, show these are airlines.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "ARL",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ARL_NM",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ARL_ICAO",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "ACT",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.95,
+        "rationale": "Each row is an individual aircraft identified by registration, with its own attributes (type, operator, status, delivery date) and referenced by flight legs.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "ACT.ACT_REG",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ACT.DLV_DT",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "FLT_LEG.ACT_REG",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Aircraft",
+          "description": "An individual aircraft identified by its registration, with its type, operating airline, status and delivery date.",
+          "synonyms": [
+            "Airframe",
+            "Plane",
+            "Registered Aircraft",
+            "Tail"
+          ],
+          "columnLabels": {
+            "ACT_REG": "Registration",
+            "TYP_CD": "Aircraft Type Code",
+            "ARL_CD": "Airline Code",
+            "STS_CD": "Status Code",
+            "DLV_DT": "Delivery Date"
+          }
+        },
+        "confidence": 0.9,
+        "rationale": "Registration-style keys, type codes like A320 and B738, and references to aircraft type and airline indicate individual aircraft.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "ACT.ACT_REG",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ACT.TYP_CD",
+            "value": null
+          },
+          {
+            "kind": "foreignKey",
+            "description": "ACT.TYP_CD",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "ACT_TYP",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "ACT.ARL_CD",
+          "proposal": {
+            "value": {
+              "name": "operatedBy",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "operates"
+            },
+            "confidence": 0.85,
+            "rationale": "Each aircraft has one airline code referencing the airline table.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "ACT.ARL_CD",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "ARL",
+                "value": null
+              }
+            ]
+          }
+        },
+        {
+          "targetId": "ACT.STS_CD",
+          "proposal": {
+            "value": {
+              "name": "hasStatus",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "statusOf"
+            },
+            "confidence": 0.9,
+            "rationale": "Each aircraft has one status code from a small status list.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "ACT.STS_CD",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "ACT_STS",
+                "value": null
+              }
+            ]
+          }
+        },
+        {
+          "targetId": "ACT.TYP_CD",
+          "proposal": {
+            "value": {
+              "name": "hasType",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "typeOf"
+            },
+            "confidence": 0.9,
+            "rationale": "Each aircraft is of exactly one aircraft type.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "ACT.TYP_CD",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "ACT_TYP",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "FLT",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.93,
+        "rationale": "FLT is a scheduled flight with its own attributes (departure time, block minutes, stations) and a single-column key; it is referenced by FLT_LEG.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "FLT.FLT_NO",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "FLT.STD_LCL",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "FLT.BLK_MIN",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "FLT_LEG.FLT_NO",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Flight",
+          "description": "A scheduled flight service identified by flight number, operated by an airline between a departure and an arrival station at a set local departure time.",
+          "synonyms": [
+            "Scheduled Flight",
+            "Flight Schedule",
+            "Flight Number"
+          ],
+          "columnLabels": {
+            "FLT_NO": "Flight number",
+            "ARL_CD": "Airline code",
+            "DEP_STN": "Departure station",
+            "ARR_STN": "Arrival station",
+            "STD_LCL": "Scheduled departure time (local)",
+            "BLK_MIN": "Scheduled block time (minutes)"
+          }
+        },
+        "confidence": 0.9,
+        "rationale": "Flight numbers as key, airline code, station pair, scheduled departure time and block time describe a scheduled flight; FLT_LEG holds the dated occurrences.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "FLT.FLT_NO",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "FLT.DEP_STN",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "FLT.ARR_STN",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "FLT_LEG",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "FLT.ARL_CD",
+          "proposal": {
+            "value": {
+              "name": "operatedBy",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "operates"
+            },
+            "confidence": 0.92,
+            "rationale": "Each flight has one airline code referencing the airline table, with 100% coverage.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "FLT.ARL_CD",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "FLT.ARL_CD",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "ARL",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [
+        {
+          "column": "DEP_STN",
+          "targetTable": "STN",
+          "targetColumn": "STN_CD",
+          "name": "departsFrom",
+          "confidence": 0.85,
+          "rationale": "Three-letter station codes such as SAW, IST, FRA look like keys of STN (40 rows); 30 distinct departure values fit."
+        },
+        {
+          "column": "ARR_STN",
+          "targetTable": "STN",
+          "targetColumn": "STN_CD",
+          "name": "arrivesAt",
+          "confidence": 0.85,
+          "rationale": "Three-letter station codes such as IST, AMS, CDG look like keys of STN (40 rows); 38 distinct arrival values fit."
+        }
+      ],
+      "errors": []
+    },
+    {
+      "table": "FLT_LEG",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.93,
+        "rationale": "Each row is a single operated flight leg with its own surrogate key and attributes such as dates, times, delay and passenger count; it is not just a link between two tables.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "FLT_LEG.LEG_ID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "FLT_LEG.PAX_CNT",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "FLT_LEG.ATD_UTC",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "CRW_ASG.LEG_ID",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Flight Leg",
+          "description": "A single operated instance of a flight on a given date, flown by a specific aircraft, with actual departure and arrival times, delay information and passenger count.",
+          "synonyms": [
+            "Flight Segment",
+            "Flight Instance",
+            "Operated Flight",
+            "Leg"
+          ],
+          "columnLabels": {
+            "LEG_ID": "Leg ID",
+            "FLT_NO": "Flight Number",
+            "LEG_DT": "Leg Date",
+            "ACT_REG": "Aircraft Registration",
+            "ATD_UTC": "Actual Departure Time (UTC)",
+            "ATA_UTC": "Actual Arrival Time (UTC)",
+            "DLY_MIN": "Delay Minutes",
+            "DLY_CD": "Delay Code",
+            "PAX_CNT": "Passenger Count"
+          }
+        },
+        "confidence": 0.9,
+        "rationale": "Columns describe an actual operation of a scheduled flight on a date, with aircraft registration, actual times and delays.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "FLT_LEG.LEG_DT",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "FLT_LEG.ACT_REG",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "FLT_LEG.FLT_NO",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "FLT",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "FLT_LEG.ACT_REG",
+          "proposal": {
+            "value": {
+              "name": "isFlownBy",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "flies"
+            },
+            "confidence": 0.88,
+            "rationale": "Each leg has exactly one aircraft registration, which references the aircraft; an aircraft flies many legs.",
+            "evidence": [
+              {
+                "kind": "column",
+                "description": "FLT_LEG.ACT_REG",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "ACT",
+                "value": null
+              }
+            ]
+          }
+        },
+        {
+          "targetId": "FLT_LEG.FLT_NO",
+          "proposal": {
+            "value": {
+              "name": "isOperationOf",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "hasLeg"
+            },
+            "confidence": 0.88,
+            "rationale": "Each leg is an operation of one scheduled flight; a flight has many legs across dates.",
+            "evidence": [
+              {
+                "kind": "column",
+                "description": "FLT_LEG.FLT_NO",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "FLT",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "RNK",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Enumeration",
+        "confidence": 0.95,
+        "rationale": "Short, stable list of 5 rank codes with descriptions, used by crew members to classify their rank.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "RNK.RNK_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "RNK.RNK_DSC",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "CRW_MBR.RNK_CD",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Crew Rank",
+          "description": "A rank or job grade that a crew member holds, such as Captain or Cabin Attendant.",
+          "synonyms": [
+            "Rank",
+            "Crew Grade",
+            "Job Rank",
+            "Position Level"
+          ],
+          "columnLabels": {
+            "RNK_CD": "Rank Code",
+            "RNK_DSC": "Rank Description"
+          }
+        },
+        "confidence": 0.9,
+        "rationale": "Codes and descriptions are crew ranks, referenced by crew members.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "RNK.RNK_DSC",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "CRW_MBR.RNK_CD",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "CRW_MBR",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "CRW_MBR",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.95,
+        "rationale": "Crew members are business entities with their own attributes (name, rank, airline, base) and a single-column key; other tables such as CRW_ASG reference them.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "CRW_MBR.EMP_NO",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CRW_MBR.CRW_NM",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "CRW_ASG.EMP_NO",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Crew Member",
+          "description": "An airline employee who serves on flights, with a rank, employing airline, home base and optional supervisor.",
+          "synonyms": [
+            "Crew",
+            "Employee",
+            "Flight Crew Member",
+            "Staff"
+          ],
+          "columnLabels": {
+            "EMP_NO": "Employee Number",
+            "CRW_NM": "Crew Member Name",
+            "RNK_CD": "Rank Code",
+            "ARL_CD": "Airline Code",
+            "BASE_STN": "Base Station",
+            "SUPV_EMP": "Supervisor Employee Number"
+          }
+        },
+        "confidence": 0.9,
+        "rationale": "EMP_NO identifies employees, and they have names, ranks and airlines; CRW_ASG assigns them to flight legs.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "CRW_MBR",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CRW_MBR.EMP_NO",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "CRW_ASG.EMP_NO",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "CRW_MBR.ARL_CD",
+          "proposal": {
+            "value": {
+              "name": "worksFor",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "employs"
+            },
+            "confidence": 0.9,
+            "rationale": "Each crew member has one airline code referencing ARL, with full coverage.",
+            "evidence": [
+              {
+                "kind": "column",
+                "description": "CRW_MBR.ARL_CD",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "ARL",
+                "value": null
+              }
+            ]
+          }
+        },
+        {
+          "targetId": "CRW_MBR.RNK_CD",
+          "proposal": {
+            "value": {
+              "name": "holdsRank",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": false,
+              "inverse": "heldBy"
+            },
+            "confidence": 0.9,
+            "rationale": "Each crew member has a single rank code referencing the small RNK lookup table.",
+            "evidence": [
+              {
+                "kind": "column",
+                "description": "CRW_MBR.RNK_CD",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "RNK",
+                "value": null
+              }
+            ]
+          }
+        },
+        {
+          "targetId": "CRW_MBR.SUPV_EMP",
+          "proposal": {
+            "value": {
+              "name": "reportsTo",
+              "direction": "Forward",
+              "characteristics": [
+                "Functional"
+              ],
+              "inferChain": true,
+              "inverse": "supervises"
+            },
+            "confidence": 0.88,
+            "rationale": "SUPV_EMP points to another crew member\u0027s EMP_NO, forming a supervision hierarchy; each member has at most one supervisor, and some have none.",
+            "evidence": [
+              {
+                "kind": "column",
+                "description": "CRW_MBR.SUPV_EMP",
+                "value": null
+              },
+              {
+                "kind": "column",
+                "description": "CRW_MBR.EMP_NO",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [
+        {
+          "column": "BASE_STN",
+          "targetTable": "STN",
+          "targetColumn": "STN_CD",
+          "name": "basedAt",
+          "confidence": 0.75,
+          "rationale": "BASE_STN holds three-letter station codes (e.g. SAW, AMS, CDG) that look like keys of STN (40 rows, key STN_CD)."
+        }
+      ],
+      "errors": []
+    },
+    {
+      "table": "CRW_ASG",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "LinkTable",
+        "confidence": 0.95,
+        "rationale": "Composite primary key of two foreign keys (LEG_ID, EMP_NO) with no other attributes; it connects flight legs to crew members.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "CRW_ASG.LEG_ID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CRW_ASG.EMP_NO",
+            "value": null
+          },
+          {
+            "kind": "foreignKey",
+            "description": "CRW_ASG.EMP_NO",
+            "value": null
+          },
+          {
+            "kind": "foreignKey",
+            "description": "CRW_ASG.LEG_ID",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Crew Assignment",
+          "description": "Assignment of a crew member to work on a particular flight leg.",
+          "synonyms": [
+            "Crew Roster Entry",
+            "Leg Crew",
+            "Crew Duty Assignment"
+          ],
+          "columnLabels": {
+            "LEG_ID": "Flight Leg ID",
+            "EMP_NO": "Crew Member Employee Number"
+          }
+        },
+        "confidence": 0.9,
+        "rationale": "Table links crew members to flight legs; name CRW_ASG abbreviates crew assignment.",
+        "evidence": [
+          {
+            "kind": "name",
+            "description": "CRW_ASG",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "CRW_MBR",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "FLT_LEG",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [
+        {
+          "targetId": "CRW_ASG",
+          "proposal": {
+            "value": {
+              "name": "hasCrewMember",
+              "direction": "Forward",
+              "characteristics": [],
+              "inferChain": false,
+              "inverse": "worksOnLeg"
+            },
+            "confidence": 0.7,
+            "rationale": "Link table connecting flight legs (first key) to crew members (second key); many-to-many so not functional. Reads \u0027Flight Leg hasCrewMember Crew Member\u0027.",
+            "evidence": [
+              {
+                "kind": "foreignKey",
+                "description": "CRW_ASG.LEG_ID",
+                "value": null
+              },
+              {
+                "kind": "foreignKey",
+                "description": "CRW_ASG.EMP_NO",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "FLT_LEG",
+                "value": null
+              },
+              {
+                "kind": "neighbor",
+                "description": "CRW_MBR",
+                "value": null
+              }
+            ]
+          }
+        }
+      ],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "STN",
+      "servedModel": "claude-sonnet-5-5",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.93,
+        "rationale": "Each row is an airport/station with its own attributes (codes, name, city, country, time zone offset); not a link table or short classification list.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "STN_NM",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ICAO_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "STN_CD",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Airport",
+          "description": "An airport station identified by a three-letter code, with its ICAO code, name, city, country and time zone offset.",
+          "synonyms": [
+            "Station",
+            "Aerodrome",
+            "Airfield"
+          ],
+          "columnLabels": {
+            "STN_CD": "Airport Code",
+            "ICAO_CD": "ICAO Code",
+            "STN_NM": "Airport Name",
+            "CTY_NM": "City",
+            "CTRY_CD": "Country Code",
+            "TZ_OFS": "Time Zone Offset (minutes)"
+          }
+        },
+        "confidence": 0.9,
+        "rationale": "STN_CD holds three-letter airport codes and STN_NM holds airport names; flight legs likely reference it as origin and destination.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "STN_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "STN_NM",
+            "value": null
+          },
+          {
+            "kind": "neighbor",
+            "description": "FLT_LEG",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    }
+  ]
+}

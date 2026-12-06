@@ -66,7 +66,7 @@ public sealed class TurtleProjectionTests
             .Select(triple => (ILiteralNode)triple.Object)
             .ToList();
 
-        confidences.Count.ShouldBe(3);
+        confidences.Count.ShouldBe(4);
         confidences.ShouldAllBe(literal => literal.DataType.AbsoluteUri == "http://www.w3.org/2001/XMLSchema#decimal");
     }
 

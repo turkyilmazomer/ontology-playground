@@ -155,7 +155,7 @@ export function useSession() {
       fetchOverview(sessionId, run.controller.signal)
         .then(async (overview) => {
           const sampleId = overview.sampleId ?? sessionId;
-          const sample = findSample(sampleId) ?? { id: sampleId, title: sampleId, description: '', license: '', attribution: '' };
+          const sample = findSample(sampleId) ?? { id: sampleId, title: sampleId, description: '', license: '', attribution: '', synthetic: false };
           const completed = overview.pipelineStatus === 'completed';
           dispatch({ type: 'resumed', sample, sessionId, completed });
           if (completed) await run.loadResults(sessionId);

@@ -14,8 +14,10 @@ public sealed class FileSampleCatalogTests : IDisposable
     {
         var catalog = Create(RepositoryPaths.Samples);
 
-        catalog.List().Select(sample => sample.Id).ShouldBe(["chinook", "northwind"]);
+        catalog.List().Select(sample => sample.Id).ShouldBe(["aero", "chinook", "northwind"]);
         catalog.Find("chinook").ShouldNotBeNull().License.ShouldBe("MIT");
+        catalog.Find("chinook").ShouldNotBeNull().Synthetic.ShouldBeFalse();
+        catalog.Find("aero").ShouldNotBeNull().Synthetic.ShouldBeTrue();
         File.Exists(catalog.Find("northwind").ShouldNotBeNull().DatabasePath).ShouldBeTrue();
         catalog.Find("Chinook").ShouldBeNull();
     }

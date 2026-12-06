@@ -124,6 +124,7 @@ internal sealed class FileSessionStore(IOptions<SessionStorageOptions> options, 
             SessionArtifact.Ontology => "ontology.json",
             SessionArtifact.OntologyTurtle => "ontology.ttl",
             SessionArtifact.Guided => "guided.json",
+            SessionArtifact.Suggestions => "suggestions.json",
             _ => throw new ArgumentOutOfRangeException(nameof(artifact), artifact, "Unknown artifact."),
         };
         return Path.Combine(FolderOf(sessionId), ArtifactsFolderName, fileName);

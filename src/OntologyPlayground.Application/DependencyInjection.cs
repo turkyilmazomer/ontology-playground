@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using OntologyPlayground.Application.Guided;
+using OntologyPlayground.Application.Llm;
+using OntologyPlayground.Application.Suggestions;
 using OntologyPlayground.Application.Pipeline;
 using OntologyPlayground.Application.Ports;
 using OntologyPlayground.Application.UseCases;
@@ -12,10 +14,12 @@ public static class DependencyInjection
     /// <summary>Adds use cases and the ontology pipeline.</summary>
     /// <param name="services">The service collection.</param>
     /// <param name="settings">Pipeline settings.</param>
+    /// <param name="policy">Suggestion policy per step (defaults to AI-first at 0.6).</param>
     /// <returns>The same service collection.</returns>
-    public static IServiceCollection AddApplication(this IServiceCollection services, PipelineSettings settings)
+    public static IServiceCollection AddApplication(this IServiceCollection services, PipelineSettings settings, SuggestionPolicySettings? policy = null)
     {
         services.AddSingleton(settings);
+        services.AddSingleton(policy ?? SuggestionPolicySettings.Default);
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<PipelineAdapters>();
         services.AddScoped<OntologyPipeline>();
@@ -26,6 +30,12 @@ public static class DependencyInjection
         services.AddScoped<StreamSessionEvents>();
 
         services.AddSingleton<ISuggestionEngine, DeterministicSuggestionEngine>();
+        services.AddSingleton<SuggestionMerger>();
+        services.AddSingleton<LlmSuggestionService>();
+        services.AddScoped<GetLlmStatus>();
+        services.AddScoped<PreviewLlmPayload>();
+        services.AddScoped<GenerateLlmSuggestions>();
+        services.AddScoped<RunAutoMode>();
         services.AddSingleton<SessionLocks>();
         services.AddScoped<GuidedSessionService>();
         services.AddScoped<GetSessionOverview>();

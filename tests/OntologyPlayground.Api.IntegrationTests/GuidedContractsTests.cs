@@ -99,7 +99,7 @@ public sealed class GuidedContractsTests
         Names(item.GetProperty("table")).ShouldBe(["columns", "incoming", "name", "outgoing", "role", "rowCount"]);
         Names(item.GetProperty("relationship")).ShouldBe(["columns", "fromLabel", "fromTable", "inferred", "kind", "selfReference", "targetIsEnumeration", "toLabel", "toTable"]);
         Names(item.GetProperty("answer").GetProperty("relationship")).ShouldBe(["characteristics", "direction", "inferChain", "inverse", "name"]);
-        Names(reveal).ShouldBe(["suggestion", "suggestionMatch", "walkthrough", "warnings"]);
+        Names(reveal).ShouldBe(["appliedSource", "llmMatch", "llmSuggestion", "suggestion", "suggestionMatch", "walkthrough", "warnings"]);
         Names(reveal.GetProperty("suggestion")).ShouldBe(["id", "proposedValue", "provenance", "rule", "step", "targetId"]);
         Names(reveal.GetProperty("walkthrough")).ShouldBe(["assumptions", "available", "expected", "explanation", "match"]);
         Names(reveal.GetProperty("suggestionMatch").GetProperty("fields")[0]).ShouldBe(["field", "matched", "missing", "unexpected"]);

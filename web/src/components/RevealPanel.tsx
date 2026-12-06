@@ -1,6 +1,6 @@
-import type { ItemReveal, MatchResult } from '../api/guided';
+import type { ItemReveal, MatchResult, Suggestion } from '../api/guided';
 import { t } from '../i18n';
-import { describeAssumption, describeField, formatAnswer } from '../guided/format';
+import { describeAssumption, describeField, formatAnswer, sameProposal, servedModel } from '../guided/format';
 
 function FieldList({ match }: { match: MatchResult }) {
   return (
@@ -14,9 +14,42 @@ function FieldList({ match }: { match: MatchResult }) {
   );
 }
 
-/** Our suggestion, the walkthrough note and warnings, shown once the user answered or skipped. */
+function AiSuggestion({ suggestion, match, applied }: { suggestion: Suggestion; match: MatchResult | null; applied: boolean }) {
+  const evidence = suggestion.provenance.evidence.filter((item) => item.kind !== 'llm-model');
+  return (
+    <section className="reveal__section" aria-labelledby="reveal-ai">
+      <h4 id="reveal-ai" className="reveal__heading">
+        {t('reveal.ai', { model: servedModel(suggestion.provenance.evidence) })}
+        {applied && <span className="badge"> {t('reveal.applied')}</span>}
+      </h4>
+      <p className="reveal__answer">{formatAnswer(suggestion.proposedValue)}</p>
+      <p className="reveal__reason">
+        {suggestion.provenance.confidence !== null && (
+          <span className="badge badge--muted">{t('reveal.confidence', { value: suggestion.provenance.confidence.toFixed(2) })}</span>
+        )}{' '}
+        {suggestion.provenance.rationale}
+      </p>
+      {evidence.length > 0 && (
+        <details>
+          <summary>{t('reveal.evidence')}</summary>
+          <ul className="reveal__evidence">
+            {evidence.map((item) => (
+              <li key={`${item.kind}:${item.description}`}>
+                <code>{item.kind}</code> {item.description}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {match && <FieldList match={match} />}
+    </section>
+  );
+}
+
+/** Rule and AI suggestions, the walkthrough note and warnings, shown once the user answered or skipped. */
 export function RevealPanel({ reveal }: { reveal: ItemReveal }) {
   const note = reveal.walkthrough;
+  const ai = reveal.llmSuggestion;
   return (
     <div className="reveal">
       {reveal.warnings.map((warning) => (
@@ -27,7 +60,8 @@ export function RevealPanel({ reveal }: { reveal: ItemReveal }) {
 
       <section className="reveal__section" aria-labelledby="reveal-suggestion">
         <h4 id="reveal-suggestion" className="reveal__heading">
-          {t('reveal.suggestion')}
+          {ai ? t('reveal.rules') : t('reveal.suggestion')}
+          {ai && reveal.appliedSource === 'rule' && <span className="badge"> {t('reveal.applied')}</span>}
         </h4>
         <p className="reveal__answer">{formatAnswer(reveal.suggestion.proposedValue)}</p>
         <p className="reveal__reason">
@@ -35,6 +69,15 @@ export function RevealPanel({ reveal }: { reveal: ItemReveal }) {
         </p>
         <FieldList match={reveal.suggestionMatch} />
       </section>
+
+      {ai && (
+        <>
+          <p className="reveal__agreement">
+            {sameProposal(reveal.suggestion.proposedValue, ai.proposedValue) ? t('reveal.agree') : t('reveal.disagree')}
+          </p>
+          <AiSuggestion suggestion={ai} match={reveal.llmMatch} applied={reveal.appliedSource === 'llm'} />
+        </>
+      )}
 
       {note && (
         <section className="reveal__section" aria-labelledby="reveal-walkthrough">

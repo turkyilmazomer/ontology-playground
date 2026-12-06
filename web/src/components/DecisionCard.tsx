@@ -78,7 +78,7 @@ export function DecisionCard({ step, item, editable, busy, error, onSubmit, onSk
       <Facts item={item} />
       <div key={`${item.targetId}:${item.status}`}>
         {step === 'classifyTables' && <ClassifyForm {...formProps} />}
-        {step === 'nameConcepts' && <NameForm {...formProps} />}
+        {step === 'nameConcepts' && <NameForm {...formProps} suggestedColumnLabels={item.reveal?.llmSuggestion?.proposedValue.name?.columnLabels ?? null} />}
         {step === 'defineRelationships' && item.relationship && <RelationshipForm {...formProps} facts={item.relationship} />}
       </div>
       {pending && editable && (

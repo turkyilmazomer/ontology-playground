@@ -15,6 +15,9 @@ public enum PipelineStage
     /// <summary>Infer undeclared foreign keys.</summary>
     ForeignKeyInference,
 
+    /// <summary>Load AI suggestions (precomputed for samples) and confirm their proposed references by value coverage.</summary>
+    Suggestions,
+
     /// <summary>Map the schema to an ontology.</summary>
     DirectMapping,
 

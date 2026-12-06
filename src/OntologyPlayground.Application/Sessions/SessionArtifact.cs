@@ -17,4 +17,7 @@ public enum SessionArtifact
 
     /// <summary>Guided flow state (current step, decisions).</summary>
     Guided,
+
+    /// <summary>AI suggestions (precomputed or generated) and how they were produced.</summary>
+    Suggestions,
 }

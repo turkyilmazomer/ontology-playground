@@ -1,5 +1,6 @@
 using OntologyPlayground.Application.Guided;
 using OntologyPlayground.Application.Sessions;
+using OntologyPlayground.Application.Suggestions;
 using OntologyPlayground.Domain.Guided;
 using OntologyPlayground.Domain.Ontology;
 
@@ -21,16 +22,17 @@ public sealed record DecisionRequest(string TargetId, TableRole? Role, NameValue
 /// <param name="Label">Business label.</param>
 /// <param name="Description">Optional description.</param>
 /// <param name="Synonyms">Synonyms.</param>
-public sealed record NameValueDto(string Label, string? Description, IReadOnlyList<string>? Synonyms)
+/// <param name="ColumnLabels">Readable column labels to use as attribute labels (optional).</param>
+public sealed record NameValueDto(string Label, string? Description, IReadOnlyList<string>? Synonyms, IReadOnlyDictionary<string, string>? ColumnLabels = null)
 {
     /// <summary>Maps a domain value.</summary>
     /// <param name="value">The value.</param>
     /// <returns>The DTO.</returns>
-    public static NameValueDto From(NameValue value) => new(value.Label, value.Description, value.Synonyms);
+    public static NameValueDto From(NameValue value) => new(value.Label, value.Description, value.Synonyms, value.ColumnLabels);
 
     /// <summary>Converts to the domain value.</summary>
     /// <returns>The value.</returns>
-    public NameValue ToValue() => new(Label, Description, Synonyms ?? []);
+    public NameValue ToValue() => new(Label, Description, Synonyms ?? [], ColumnLabels is { Count: > 0 } ? ColumnLabels : null);
 }
 
 /// <summary>A step 3 answer.</summary>
@@ -242,12 +244,22 @@ public sealed record RelationshipFactsDto(
         facts.Inferred);
 }
 
-/// <summary>Suggestion, notes and warnings for an answered or skipped item.</summary>
-/// <param name="Suggestion">Our suggestion.</param>
-/// <param name="SuggestionMatch">Answer vs suggestion.</param>
+/// <summary>Suggestions, notes and warnings for an answered or skipped item.</summary>
+/// <param name="Suggestion">Our rule-based suggestion.</param>
+/// <param name="SuggestionMatch">Answer vs rule suggestion.</param>
 /// <param name="Walkthrough">Walkthrough note (Explore path).</param>
 /// <param name="Warnings">Consequences of the answer.</param>
-public sealed record ItemRevealDto(SuggestionDto Suggestion, MatchResultDto SuggestionMatch, WalkthroughNoteDto? Walkthrough, IReadOnlyList<ItemWarningDto> Warnings)
+/// <param name="LlmSuggestion">The AI suggestion, when one exists.</param>
+/// <param name="LlmMatch">Answer vs AI suggestion.</param>
+/// <param name="AppliedSource">Which suggestion "show suggestion" and Auto mode apply.</param>
+public sealed record ItemRevealDto(
+    SuggestionDto Suggestion,
+    MatchResultDto SuggestionMatch,
+    WalkthroughNoteDto? Walkthrough,
+    IReadOnlyList<ItemWarningDto> Warnings,
+    SuggestionDto? LlmSuggestion,
+    MatchResultDto? LlmMatch,
+    SuggestionSource AppliedSource)
 {
     /// <summary>Maps a reveal.</summary>
     /// <param name="reveal">The reveal.</param>
@@ -256,7 +268,10 @@ public sealed record ItemRevealDto(SuggestionDto Suggestion, MatchResultDto Sugg
         SuggestionDto.From(reveal.Suggestion),
         MatchResultDto.From(reveal.SuggestionMatch),
         reveal.Walkthrough is null ? null : WalkthroughNoteDto.From(reveal.Walkthrough),
-        [.. reveal.Warnings.Select(warning => new ItemWarningDto(warning.Kind, warning.Columns))]);
+        [.. reveal.Warnings.Select(warning => new ItemWarningDto(warning.Kind, warning.Columns))],
+        reveal.LlmSuggestion is null ? null : SuggestionDto.From(reveal.LlmSuggestion),
+        reveal.LlmMatch is null ? null : MatchResultDto.From(reveal.LlmMatch),
+        reveal.AppliedSource);
 }
 
 /// <summary>A rule-based suggestion.</summary>

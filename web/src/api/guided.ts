@@ -23,6 +23,8 @@ export interface NameValue {
   label: string;
   description: string | null;
   synonyms: string[];
+  /** Readable column labels used as attribute labels (optional). */
+  columnLabels?: Record<string, string> | null;
 }
 
 export interface RelationshipValue {
@@ -82,11 +84,17 @@ export interface ItemWarning {
   columns: string[];
 }
 
+export type SuggestionSource = 'rule' | 'llm';
+
 export interface ItemReveal {
   suggestion: Suggestion;
   suggestionMatch: MatchResult;
   walkthrough: WalkthroughNote | null;
   warnings: ItemWarning[];
+  llmSuggestion: Suggestion | null;
+  llmMatch: MatchResult | null;
+  /** Which suggestion "show suggestion" and Auto mode apply. */
+  appliedSource: SuggestionSource;
 }
 
 export interface ColumnFacts {
@@ -191,6 +199,10 @@ export function submitDecision(sessionId: string, step: GuidedStep, targetId: st
 
 export function revealSuggestion(sessionId: string, step: GuidedStep, targetId: string): Promise<StepItem> {
   return send<StepItem>(`${base(sessionId)}/steps/${step}/suggestions/${encodeURIComponent(targetId)}`, { method: 'POST' });
+}
+
+export function runAutoMode(sessionId: string): Promise<SessionOverview> {
+  return send<SessionOverview>(`${base(sessionId)}/auto`, { method: 'POST' });
 }
 
 export function completeStep(sessionId: string, step: GuidedStep): Promise<StepView> {

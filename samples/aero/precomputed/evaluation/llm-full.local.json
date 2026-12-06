@@ -1,0 +1,605 @@
+{
+  "run": {
+    "provider": "Ollama",
+    "requestedModel": "qwen3:8b",
+    "servedModels": [
+      "qwen3:8b"
+    ],
+    "promptVersion": "m3-v1",
+    "dataPolicy": "Full",
+    "generatedAt": "2026-12-06T11:25:48.990703+00:00",
+    "databaseChecksum": "1427a64753ea9464e1d736a7042a3bfdf4c60292bc53758a1bdf59e0602fd10a",
+    "inputTokens": 53624,
+    "outputTokens": 59424
+  },
+  "tables": [
+    {
+      "table": "ACT_STS",
+      "servedModel": "qwen3:8b",
+      "role": null,
+      "name": null,
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": [
+        "role.evidence: \u0027name: Track\u0027 is not a fact from the message.",
+        "role.evidence: \u0027name: Album\u0027 is not a fact from the message.",
+        "role.evidence: \u0027name: Artist\u0027 is not a fact from the message.",
+        "role.evidence: \u0027name: Genre\u0027 is not a fact from the message.",
+        "name.evidence: \u0027name: Track\u0027 is not a fact from the message.",
+        "name.evidence: \u0027name: Album\u0027 is not a fact from the message.",
+        "name.evidence: \u0027name: Artist\u0027 is not a fact from the message.",
+        "name.evidence: \u0027name: Genre\u0027 is not a fact from the message.",
+        "columns[0]: \u0027status_id\u0027 is not a column of ACT_STS or appears twice.",
+        "columns[1]: \u0027status_name\u0027 is not a column of ACT_STS or appears twice.",
+        "columns[2]: \u0027description\u0027 is not a column of ACT_STS or appears twice.",
+        "columns[3]: \u0027created_at\u0027 is not a column of ACT_STS or appears twice.",
+        "columns[4]: \u0027updated_at\u0027 is not a column of ACT_STS or appears twice."
+      ]
+    },
+    {
+      "table": "ACT_TYP",
+      "servedModel": "qwen3:8b",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.95,
+        "rationale": "Contains attributes describing aircraft types (manufacturer, seating, weight) and is referenced by other tables.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "TYP_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "MFR_NM",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "SEAT_CAP",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "MTOW_KG",
+            "value": null
+          },
+          {
+            "kind": "referencedBy",
+            "description": "ACT.TYP_CD",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "AircraftType",
+          "description": "A classification of aircraft based on model and specifications",
+          "synonyms": [
+            "AircraftModel",
+            "AirplaneType"
+          ],
+          "columnLabels": {
+            "TYP_CD": "TypeCode",
+            "MFR_NM": "ManufacturerName",
+            "SEAT_CAP": "SeatCapacity",
+            "MTOW_KG": "MaximumTakeoffWeightKg"
+          }
+        },
+        "confidence": 0.95,
+        "rationale": "Matches the pattern of a business entity with measurable attributes and is referenced by operational tables.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "TYP_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "MFR_NM",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "SEAT_CAP",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "MTOW_KG",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": [
+        "relationships[0]: target \u0027ACT\u0027 is not one of: ."
+      ]
+    },
+    {
+      "table": "ARL",
+      "servedModel": "qwen3:8b",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.95,
+        "rationale": "ARL_CD contains unique airline codes (AF, BA, KL, LH, PC) that match ICAO codes (AFR, BAW, DLH, KLM, PGT) and airline names (Air France, British Airways, KLM, Lufthansa). CTRY_CD links to ISO country codes (TR, DE, FR, GB, NL), all supporting the airline concept.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "ARL_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ARL_ICAO",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ARL_NM",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CTRY_CD",
+            "value": null
+          }
+        ]
+      },
+      "name": null,
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": [
+        "name.evidence: \u0027column: ARL_IC, \u0027 is not a fact from the message.",
+        "relationships[0]: target \u0027ACT\u0027 is not one of: ."
+      ]
+    },
+    {
+      "table": "ACT",
+      "servedModel": "qwen3:8b",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.95,
+        "rationale": "The table contains data about entities (e.g., aircraft, statuses, types) and their attributes, which aligns with the concept role. The foreign key columns (ACT.ARL_CD, ACT.STS_CD, ACT.TYP_CD) indicate relationships to other entities (ARL, ACT_STS, ACT_TYP). The DLV_DT column indicates temporal information, and the unique constraints (e.g., distinct 60) suggest structured data.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "ACT.ARL_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ACT.STS_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ACT.TYP_CD",
+            "value": null
+          }
+        ]
+      },
+      "name": null,
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": [
+        "name.evidence: \u0027column: ACT.T/TYP_CD\u0027 is not a fact from the message.",
+        "relationships[0]: target \u0027ARL\u0027 is not one of: ACT.ARL_CD, ACT.STS_CD, ACT.TYP_CD.",
+        "relationships[1]: target \u0027ACT_STS\u0027 is not one of: ACT.ARL_CD, ACT.STS_CD, ACT.TYP_CD.",
+        "relationships[2]: target \u0027ACT_TYP\u0027 is not one of: ACT.ARL_CD, ACT.STS_CD, ACT.TYP_CD."
+      ]
+    },
+    {
+      "table": "FLT",
+      "servedModel": "qwen3:8b",
+      "role": {
+        "value": "Concept",
+        "confidence": 1,
+        "rationale": "FLT_NO serves as a unique identifier, and DEP_STN/ARR_STN use ThreeLetterCode patterns matching STN.STN_CD.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "FLT_NO",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "DEP_STN",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ARR_STN",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Flight",
+          "description": "A scheduled air journey between departure and arrival stations",
+          "synonyms": [
+            "Airline Flight",
+            "Aircraft Flight",
+            "Scheduled Flight"
+          ],
+          "columnLabels": {
+            "FLT_NO": "Flight Number",
+            "DEP_STN": "Departure Station",
+            "ARR_STN": "Arrival Station"
+          }
+        },
+        "confidence": 1,
+        "rationale": "FLT_NO represents flight numbers, and other columns describe flight attributes like airports and times.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "FLT_NO",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "DEP_STN",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ARR_STN",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [
+        {
+          "column": "DEP_STN",
+          "targetTable": "STN",
+          "targetColumn": "STN_CD",
+          "name": "flightDepartsFromStation",
+          "confidence": 0.95,
+          "rationale": "DEP_STN uses ThreeLetterCode pattern matching STN.STN_CD"
+        },
+        {
+          "column": "ARR_STN",
+          "targetTable": "STN",
+          "targetColumn": "STN_CD",
+          "name": "flightArrivesAtStation",
+          "confidence": 0.95,
+          "rationale": "ARR_STN uses ThreeLetterCode pattern matching STN.STN_CD"
+        }
+      ],
+      "errors": [
+        "relationships[0]: target \u0027ARL\u0027 is not one of: FLT.ARL_CD, FLT.ARR_STN, FLT.DEP_STN.",
+        "relationships[0].evidence: \u0027referencedBy: FLT.ARL_CD -\u003E ARL.ARL_CD\u0027 is not a fact from the message.",
+        "relationships[1]: target \u0027FLT_LEG\u0027 is not one of: FLT.ARL_CD, FLT.ARR_STN, FLT.DEP_STN."
+      ]
+    },
+    {
+      "table": "FLT_LEG",
+      "servedModel": "qwen3:8b",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.85,
+        "rationale": "Contains attributes about flight segments (legs) with identifiers, timestamps, and operational metrics.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "LEG_ID",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "FLT_NO",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "LEG_DT",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ACT_REG",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ATD_UTC",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ATA_UTC",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "DLY_MIN",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "DLY_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "PAX_CNT",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Flight Leg",
+          "description": "A segment of a flight with operational details and timing.",
+          "synonyms": [
+            "Flight Segment",
+            "Leg"
+          ],
+          "columnLabels": {
+            "LEG_ID": "Leg ID",
+            "FLT_NO": "Flight Number",
+            "LEG_DT": "Leg Date",
+            "ACT_REG": "Aircraft Registration",
+            "ATD_UTC": "Departure Time (UTC)",
+            "ATA_UTC": "Arrival Time (UTC)",
+            "DLY_MIN": "Delay Minutes",
+            "DLY_CD": "Delay Code",
+            "PAX_CNT": "Passenger Count"
+          }
+        },
+        "confidence": 0.85,
+        "rationale": "Combines flight identifiers (FLT_NO), timing (ATD_UTC, ATA_UTC), and operational metrics (DLY_MIN, PAX_CNT).",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "FLT_NO",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ATD_UTC",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ATA_UTC",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    },
+    {
+      "table": "RNK",
+      "servedModel": "qwen3:8b",
+      "role": null,
+      "name": {
+        "value": {
+          "label": "Rank Code",
+          "description": "This table contains a list of rank codes, likely used to categorize or classify entities in other tables.",
+          "synonyms": [
+            "Rank Enumeration",
+            "Rank Code Table"
+          ],
+          "columnLabels": {
+            "RNK_CD": "Rank Code"
+          }
+        },
+        "confidence": 0.85,
+        "rationale": "The name is inferred based on the column name (RNK_CD) and the likely use of the table as a reference for rank values. The term \u0027Rank Code\u0027 is a common naming convention for such tables.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "RNK_CD",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": [
+        "role.evidence: \u0027foreignKey: none\u0027 is not a fact from the message.",
+        "candidateReferences[0]: \u0027CRW_MBR.RNK_CD\u0027 is not a key or unique column."
+      ]
+    },
+    {
+      "table": "CRW_MBR",
+      "servedModel": "qwen3:8b",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.95,
+        "rationale": "The table CRW_MBR contains columns that reference external tables (ARL, RNK) and a self-reference (EMP_NO). The relationships between these tables are defined in the references section, which aligns with the structure of the table. The self-reference (SUPV_EMP -\u003E EMP_NO) indicates a hierarchical relationship within the same table, a common pattern in organizational data models. The candidate references (BASE_STN -\u003E STN) are also valid based on data type and context.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "CRW_MBR.ARL_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CRW_MBR.RNK_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CRW_MBR.SUPV_EMP",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CRW_MBR.BASE_STN",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Crew Member",
+          "description": "A table representing crew members with relationships to base stations (STN), ranks (RNK), and hierarchical supervision (EMP_NO).",
+          "synonyms": [
+            "crew_member_table",
+            "crew_data"
+          ],
+          "columnLabels": {
+            "EMP_NO": "Employee Number",
+            "CRW_NM": "Crew Member Name",
+            "RNK_CD": "Rank Code",
+            "ARL_CD": "Base/Station Code",
+            "BASE_STN": "Base Station",
+            "SUPV_EMP": "Supervisor Employee"
+          }
+        },
+        "confidence": 0.92,
+        "rationale": "The table name CRW_MBR is likely an abbreviation for \u0027Crew Member\u0027 or \u0027Crew Data\u0027. Columns like ARL_CD (base code), RNK_CD (rank code), and SUPV_EMP (supervisor employee) support this interpretation. The self-referential relationship (SUPV_EMP -\u003E EMP_NO) indicates a hierarchical structure within the crew data.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "CRW_MBR.ARL_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CRW_MBR.RNK_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CRW_MBR.SUPV_EMP",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CRW_MBR.EMP_NO",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [
+        {
+          "column": "BASE_STN",
+          "targetTable": "STN",
+          "targetColumn": "STN_CD",
+          "name": "isLocatedAt",
+          "confidence": 0.85,
+          "rationale": "The BASE_STN column likely represents a base station, which could be linked to the STN table\u0027s STN_CD column."
+        }
+      ],
+      "errors": [
+        "relationships[0]: target \u0027ARL\u0027 is not one of: CRW_MBR.ARL_CD, CRW_MBR.BASE_STN, CRW_MBR.RNK_CD, CRW_MBR.SUPV_EMP.",
+        "relationships[0].evidence: \u0027referencedBy: CRW_MBR.ARL_CD -\u003E ARL.ARL_CD\u0027 is not a fact from the message.",
+        "relationships[1]: target \u0027RNK\u0027 is not one of: CRW_MBR.ARL_CD, CRW_MBR.BASE_STN, CRW_MBR.RNK_CD, CRW_MBR.SUPV_EMP.",
+        "relationships[1].evidence: \u0027referencedBy: CRW_MBR.RNK_CD -\u003E RNK.RNK_CD\u0027 is not a fact from the message.",
+        "relationships[2]: target \u0027CRW_MBR\u0027 is not one of: CRW_MBR.ARL_CD, CRW_MBR.BASE_STN, CRW_MBR.RNK_CD, CRW_MBR.SUPV_EMP.",
+        "relationships[2].evidence: \u0027referencedBy: CRW_MBR.SUPV_EMP -\u003E CRW_MBR.EMP_NO\u0027 is not a fact from the message."
+      ]
+    },
+    {
+      "table": "CRW_ASG",
+      "servedModel": "qwen3:8b",
+      "role": {
+        "value": "LinkTable",
+        "confidence": 1,
+        "rationale": "Contains two foreign keys (LEG_ID and EMP_NO) that connect to FLT_LEG and CRW_MBR, indicating a many-to-many relationship between these entities.",
+        "evidence": []
+      },
+      "name": null,
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": [
+        "name.evidence: \u0027column: EMP_NO (foreign key to CRW_MBR.EMP_NO)\u0027 is not a fact from the message.",
+        "relationships[0]: target \u0027CRW_MBR\u0027 is not one of: CRW_ASG, CRW_ASG.EMP_NO, CRW_ASG.LEG_ID.",
+        "relationships[0].evidence: \u0027referencedBy: EMP_NO -\u003E CRW_MBR.EMP_NO\u0027 is not a fact from the message.",
+        "relationships[1]: target \u0027FLT_LEG\u0027 is not one of: CRW_ASG, CRW_ASG.EMP_NO, CRW_ASG.LEG_ID.",
+        "relationships[1].evidence: \u0027referencedBy: LEG_ID -\u003E FLT_LEG.LEG_ID\u0027 is not a fact from the message."
+      ]
+    },
+    {
+      "table": "STN",
+      "servedModel": "qwen3:8b",
+      "role": {
+        "value": "Concept",
+        "confidence": 0.95,
+        "rationale": "The table contains attributes describing airports (STN_CD, ICAO_CD, STN_NM) with geographic and operational details (CTY_NM, CTRY_CD, TZ_OFS). These are core attributes of a location-based entity.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "STN_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ICAO_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "STN_NM",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CTY_NM",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "CTRY_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "TZ_OFS",
+            "value": null
+          }
+        ]
+      },
+      "name": {
+        "value": {
+          "label": "Airport",
+          "description": "A location where aircraft take off and land, identified by a three-letter code.",
+          "synonyms": [
+            "Airfield",
+            "Airport",
+            "AirportFacility"
+          ],
+          "columnLabels": {
+            "STN_CD": "Station Code",
+            "ICAO_CD": "ICAO Code",
+            "STN_NM": "Station Name",
+            "CTY_NM": "City Name",
+            "CTRY_CD": "Country Code",
+            "TZ_OFS": "Time Zone Offset"
+          }
+        },
+        "confidence": 0.95,
+        "rationale": "STN_CD and ICAO_CD are standard airport identifiers, and STN_NM contains full names of airport facilities.",
+        "evidence": [
+          {
+            "kind": "column",
+            "description": "STN_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "ICAO_CD",
+            "value": null
+          },
+          {
+            "kind": "column",
+            "description": "STN_NM",
+            "value": null
+          }
+        ]
+      },
+      "relationships": [],
+      "candidateReferences": [],
+      "errors": []
+    }
+  ]
+}

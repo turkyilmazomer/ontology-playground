@@ -6,6 +6,7 @@ export interface Sample {
   description: string;
   license: string;
   attribution: string;
+  synthetic: boolean;
 }
 
 export type ProvenanceKind = 'directMapping' | 'inferred' | 'llmSuggested' | 'userAccepted' | 'userEdited' | 'suggested';
@@ -110,6 +111,7 @@ export const pipelineStages = [
   'schema',
   'profile',
   'foreignKeyInference',
+  'suggestions',
   'directMapping',
   'projection',
 ] as const;

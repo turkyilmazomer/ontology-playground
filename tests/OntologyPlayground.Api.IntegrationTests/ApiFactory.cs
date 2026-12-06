@@ -15,6 +15,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     private readonly DirectoryInfo _webRoot = Directory.CreateTempSubdirectory("op-webroot-");
     private readonly DirectoryInfo _sessions = Directory.CreateTempSubdirectory("op-api-sessions-");
 
+    public string SessionsRoot => _sessions.FullName;
+
     public ApiFactory() =>
         File.WriteAllText(
             Path.Combine(_webRoot.FullName, "index.html"),

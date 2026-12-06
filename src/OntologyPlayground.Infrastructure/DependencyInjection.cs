@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OntologyPlayground.Application.Ports;
+using OntologyPlayground.Infrastructure.Llm;
 using OntologyPlayground.Infrastructure.Samples;
 using OntologyPlayground.Infrastructure.Sessions;
 using OntologyPlayground.Infrastructure.Sqlite;
@@ -27,6 +28,9 @@ public static class DependencyInjection
 
         services.AddSingleton<ISampleCatalog, FileSampleCatalog>();
         services.AddSingleton<IWalkthroughRepository, FileWalkthroughRepository>();
+        services.AddSingleton<IPrecomputedSuggestions, PrecomputedSuggestionRepository>();
+        services.AddOptions<LlmOptions>();
+        services.AddSingleton<ILlmClientFactory, LlmClientFactory>();
         services.AddSingleton<ISessionStore, FileSessionStore>();
         services.AddSingleton<ISessionEventFeed, InMemorySessionEventFeed>();
         services.AddSingleton<PipelineQueue>();
